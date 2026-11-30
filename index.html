@@ -3308,6 +3308,7 @@ const IC = {
   tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>',
   user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
   prog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
+  move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
 };
 
 /* ───────────── État ───────────── */
@@ -3748,36 +3749,51 @@ window.visualViewport?.addEventListener('resize', () => {
   if (V.edit) ae.blur();
 });
 function closeMenu() { document.querySelector('.td-menu')?.remove(); }
-/* menu flottant sous le bouton btn (aligné à droite du bouton, ou à gauche si left) */
+/* menu flottant sous le bouton btn (aligné à droite du bouton, ou à gauche si left) ; btn dans un menu = sous-menu, ouvert à la place de ce menu */
 function openMenu(btn, html, left) {
+  const pm = btn.closest('.td-menu'), r = (pm || btn).getBoundingClientRect();   // avant closeMenu, qui retire le menu parent
   closeMenu();
   const m = document.createElement('div');
   m.className = 'td-menu'; m.setAttribute('role', 'menu'); m.innerHTML = html;
   document.body.appendChild(m);
-  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-  m.style.left = Math.max(12, Math.min(left ? r.left : r.right - w, innerWidth - w - 12)) + 'px';
-  m.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(12, r.top - h - 4) : r.bottom + 4) + 'px';
+  const w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(12, Math.min(left || pm ? r.left : r.right - w, innerWidth - w - 12)) + 'px';
+  m.style.top = (pm ? Math.max(12, Math.min(r.top, innerHeight - h - 12)) : r.bottom + h + 8 > innerHeight ? Math.max(12, r.top - h - 4) : r.bottom + 4) + 'px';
   return m;
 }
-/* « Déplacer vers » : les projets de la catégorie de la tâche d'abord, puis ceux des autres catégories (une tâche créée dans
-   Aujourd'hui arrive dans « Sans projet » : elle doit pouvoir rejoindre n'importe quel projet) */
-function moveItems(t) {
-  const cid = listCat(D.lists[t.listId] || {}), cs = catsSorted(), ordc = [...cs.filter(c => c.id === cid), ...cs.filter(c => c.id !== cid)];
-  return ordc.map(c => {
-    const ls = listsSorted().filter(l => listCat(l) === c.id); if (!ls.length) return '';
-    return `<div class="ms">${cs.length > 1 ? esc(catLabel(c)) : 'Déplacer vers'}</div>` + ls.map(l => `<button data-act="tm-move" data-id="${t.id}" data-v="${l.id}"><span class="chk">${l.id === t.listId ? IC.check : ''}</span>${esc(listLabel(l))}</button>`).join('');
-  }).join('');
-}
+/* menu ⋮ d'une tâche (demande de Romain du 30 nov. 2026 : menu trop long) : six lignes ; « En attente… » et « Déplacer vers… »
+   ouvrent un second menu à la place du premier */
+const subItem = (act, id, ic, label) => `<button data-act="${act}" data-id="${id}">${ic}<span class="cl">${label}</span>${IC.chev}</button>`;
 function openTaskMenu(btn, id) {
   const t = D.tasks[id]; if (!t) return;
   const wait = t.done ? '' : t.wait
     ? `<button data-act="tm-wait" data-id="${id}" data-v="">${IC.today}Reprendre (plus en attente)</button>`
-    : `<button data-act="tm-wait" data-id="${id}" data-v="1">${IC.pause}En attente jusqu’à demain</button><button data-act="tm-waitd" data-id="${id}">${IC.pause}En attente jusqu’au…</button><button data-act="tm-wait" data-id="${id}" data-v="x">${IC.pause}En attente, sans date</button>`;
+    : subItem('tm-waitm', id, IC.pause, 'En attente…');
   openMenu(btn, `${wait}
     ${t.done ? '' : `<button data-act="tm-prog" data-id="${id}">${IC.prog}${t.prog ? 'Plus en cours' : 'Marquer en cours'}</button>`}
     <button data-act="tm-due" data-id="${id}">${IC.today}Ajouter une date</button>
     ${t.parentId ? '' : `<button data-act="tm-sub" data-id="${id}">${IC.plus}Ajouter une sous-tâche</button>`}
-    <button data-act="task-del" data-id="${id}">${IC.x}Supprimer</button><hr>${moveItems(t)}`);
+    ${subItem('tm-movem', id, IC.move, 'Déplacer vers…')}<hr>
+    <button data-act="task-del" data-id="${id}">${IC.x}Supprimer</button>`);
+}
+function openWaitMenu(btn, id) {
+  openMenu(btn, `<div class="ms">En attente</div><button data-act="tm-wait" data-id="${id}" data-v="1">${IC.pause}Jusqu’à demain</button>
+    <button data-act="tm-waitd" data-id="${id}">${IC.pause}Jusqu’au…</button><button data-act="tm-wait" data-id="${id}" data-v="x">${IC.pause}Sans date</button>`);
+}
+/* « Déplacer vers » : le projet d'abord (celui de la tâche en tête, recherche au-delà de 6 projets, comme openCatMenu), puis la liste
+   si le projet en a plusieurs (une tâche créée dans Aujourd'hui arrive dans « Sans projet » : elle doit pouvoir rejoindre n'importe quel projet) */
+function openMoveMenu(btn, t, left) {
+  const cid = listCat(D.lists[t.listId] || {}), cs = catsSorted().filter(c => listsSorted().some(l => listCat(l) === c.id));
+  const ordc = [...cs.filter(c => c.id === cid), ...cs.filter(c => c.id !== cid)], many = cs.length > 6;
+  const m = openMenu(btn, `${many ? `<label class="mfind">${IC.find}<input data-cfind placeholder="Chercher un projet" aria-label="Chercher un projet" autocomplete="off"></label>` : '<div class="ms">Déplacer vers</div>'}
+    ${ordc.map(c => `<button data-act="tm-movec" data-id="${t.id}" data-v="${c.id}"><span class="chk">${c.id === cid ? IC.check : ''}</span><span class="cl">${esc(catLabel(c))}</span></button>`).join('')}`, left);
+  m.classList.add('cmenu');
+  if (many && matchMedia('(pointer: fine)').matches) setTimeout(() => m.querySelector('input')?.focus(), 30);
+}
+function moveToCat(btn, t, cid) {
+  const ls = listsSorted().filter(l => listCat(l) === cid);
+  if (ls.length === 1) { closeMenu(); if (V.edit !== t.id) endEdit(); moveTask(t.id, ls[0].id); render(false); return; }   // depuis la page : elle reste ouverte
+  openMenu(btn, `<div class="ms">${esc(catLabel(D.cats[cid] || {}))}</div>` + ls.map(l => `<button data-act="tm-move" data-id="${t.id}" data-v="${l.id}"><span class="chk">${l.id === t.listId ? IC.check : ''}</span>${esc(listLabel(l))}</button>`).join(''));
 }
 /* personne d'une tâche : noms déjà utilisés, ou un nouveau nom tapé puis Entrée */
 function openWhoMenu(btn, id) {
@@ -3968,7 +3984,10 @@ document.addEventListener('click', async e => {
       closeMenu(); editTask(id);
       const i = main.querySelector('.tedit [data-sedit="task-wait"]'); try { i.showPicker(); } catch (_) {} break;
     }
-    case 'tp-list': { const t = D.tasks[id]; if (t) openMenu(a, moveItems(t), true); break; }   // nom du projet en haut de la page : en choisir un autre
+    case 'tp-list': { const t = D.tasks[id]; if (t) openMoveMenu(a, t, true); break; }   // nom du projet en haut de la page : en choisir un autre
+    case 'tm-waitm': openWaitMenu(a, id); break;
+    case 'tm-movem': { const t = D.tasks[id]; if (t) openMoveMenu(a, t); break; }
+    case 'tm-movec': { const t = D.tasks[id]; if (t) moveToCat(a, t, a.dataset.v); break; }
     case 'tp-clear': {
       const t = D.tasks[id], v = a.dataset.v;
       if (t) { put('tasks', v === 'due' ? { ...t, due: null, time: null } : v === 'wait' ? { ...t, wait: null } : { ...t, deadline: null }); render(false); } break;
@@ -4081,7 +4100,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.dataset.sedit === 'task-title' && !INL) { flushEdit(); e.target.blur(); return; }   // page de la tâche : Entrée ferme le clavier, la page reste
     endEdit(); render(false);
   }
-  if (e.key === 'Enter' && e.target.matches('[data-cfind]')) { e.preventDefault(); document.querySelector('.cmenu button[data-act="cat-pick"]:not([hidden])')?.click(); }
+  if (e.key === 'Enter' && e.target.matches('[data-cfind]')) { e.preventDefault(); document.querySelector('.cmenu :is(button[data-act="cat-pick"], button[data-act="tm-movec"]):not([hidden])')?.click(); }
   if (e.key === 'Enter' && e.target.matches('[data-wfind]')) { e.preventDefault(); if (e.target.value.trim()) setWho(e.target.dataset.id, e.target.value); }
 });
 let editT = 0, editFn = null;
@@ -4091,9 +4110,10 @@ document.addEventListener('input', e => {
   if (t.tagName === 'TEXTAREA') autoGrow(t);
   if (t.matches('[data-cfind]')) {                             // recherche de catégorie : filtre le menu, sans les intertitres
     const q = norm(t.value), m = t.closest('.td-menu');
-    m.querySelectorAll('button[data-act="cat-pick"]').forEach(b => { b.hidden = !!q && !norm(b.textContent).includes(q); });
+    const bs = 'button[data-act="cat-pick"], button[data-act="tm-movec"]';   // choix du projet affiché, ou projet de destination d'une tâche
+    m.querySelectorAll(bs).forEach(b => { b.hidden = !!q && !norm(b.textContent).includes(q); });
     m.querySelectorAll('.ms').forEach(x => { x.hidden = !!q; });
-    if (q) { const seen = new Set(); m.querySelectorAll('button[data-act="cat-pick"]').forEach(b => { if (seen.has(b.dataset.v)) b.hidden = true; else if (!b.hidden) seen.add(b.dataset.v); }); }
+    if (q) { const seen = new Set(); m.querySelectorAll(bs).forEach(b => { if (seen.has(b.dataset.v)) b.hidden = true; else if (!b.hidden) seen.add(b.dataset.v); }); }
     return;
   }
   if (t.matches('[data-wfind]')) {                             // personne : filtre les noms connus
