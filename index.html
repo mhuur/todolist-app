@@ -1019,7 +1019,7 @@ body.td-tpopen #td-fab{display:none!important}
 .td .hd-title .ibtn{width:32px;height:32px;margin-left:auto}
 .td .lcol{margin-top:18px}
 .td .lhead .lname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
-.td .lhead .lnum{color:var(--star);font-weight:800;margin-right:7px}
+.td .ctitle .lnum{color:var(--star);font-weight:800;margin-right:7px}
 .td .lhead .ibtn{width:32px;height:32px;margin:-6px -8px -6px 0}
 .td .lcol.srow .lhead{cursor:grab}
 .td .newl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:18px;border:1.5px dashed var(--border-default);border-radius:var(--r);color:var(--muted);font-weight:700}
@@ -3341,7 +3341,7 @@ const listCat = l => (l.catId && D.cats[l.catId]) ? l.catId : (catsSorted()[0]?.
 const curCat = () => D.cats[V.cat] ? V.cat : (catsSorted()[0]?.id || '');
 const tasksOf = (listId, parentId = null) => sorted(Object.values(D.tasks).filter(t => t.listId === listId && (t.parentId || null) === parentId));
 const nextOrder = arr => arr.reduce((m, x) => Math.max(m, x.order ?? 0), 0) + 1;
-const listLabel = l => (l.num ? l.num + ' ' : '') + (l.title || 'Sans nom');
+const listLabel = l => l.title || 'Sans nom';
 const people = () => [...new Set([...(D.people || []), ...Object.values(D.tasks).map(t => t.who).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
 
 /* ───────────── Données : garde-fous et migration ─────────────
@@ -3361,6 +3361,7 @@ function ensure() {
   if (!catsSorted().length) { S.td.cats.general = { id: 'general', title: 'Général', order: 1, createdAt: Date.now() }; ch = true; }
   const c0 = catsSorted()[0].id;
   Object.values(S.td.lists).forEach(l => { if (!(l.catId && S.td.cats[l.catId])) { l.catId = c0; ch = true; } });   // toute liste a une catégorie
+  Object.values(S.td.lists).forEach(l => { if (l.num) { l.title = (l.num + ' ' + (l.title || '')).trim(); l.num = ''; ch = true; } });   // le numéro se saisit désormais sur le projet (cats) : celui d'une liste passe dans son nom
   Object.values(S.td.tasks).forEach(t => {                    // sous-tâche sans parent, ou dans une autre liste que lui
     const pa = t.parentId && S.td.tasks[t.parentId];
     if (t.parentId && !pa) { t.parentId = null; ch = true; }
@@ -3584,23 +3585,24 @@ function catLists(cur) {
   return { ls, open };
 }
 const catName = s => !s ? 'Sans nom' : s === s.toUpperCase() && s !== s.toLowerCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s;
+const catLabel = c => (c.num ? c.num + ' ' : '') + catName(c.title);   // à l'écran, une catégorie (cats) s'appelle « projet » et une liste (lists) « liste » (déc. 2026)
 /* entête de l'onglet Projet : « Catégorie ▾ » (openCatMenu), nombre de tâches à faire, menu ⋮ de la catégorie */
 function catHead() {
   const cur = curCat(), c = D.cats[cur], { open } = catLists(cur);
-  return `<button class="ctitle" data-act="cat-choose" aria-haspopup="menu" aria-label="Changer de catégorie"><span>${c ? esc(catName(c.title)) : 'Mes projets'}</span>${IC.down}</button>
-    <span class="cn">${open} à faire</span>${c ? `<button class="ibtn" data-act="cat-menu" data-id="${cur}" aria-label="Options de la catégorie">${IC.more}</button>` : ''}`;
+  return `<button class="ctitle" data-act="cat-choose" aria-haspopup="menu" aria-label="Changer de projet"><span>${c ? (c.num ? `<b class="lnum">${esc(c.num)}</b>` : '') + esc(catName(c.title)) : 'Mes projets'}</span>${IC.down}</button>
+    <span class="cn">${open} à faire</span>${c ? `<button class="ibtn" data-act="cat-menu" data-id="${cur}" aria-label="Options du projet">${IC.more}</button>` : ''}`;
 }
 function viewTasks() {
   const { ls } = catLists(curCat());
-  return `<div class="lgrid sbox" data-kind="lists">${ls.length ? listCards(ls) : '<div class="card c"><div class="empty">Aucun projet dans cette catégorie.</div></div>'}
-    <button class="newl c" data-act="list-new">${IC.plus} Nouveau projet</button></div>
-    <p class="hint c">Glissez une tâche pour la déplacer (appui long au doigt), le nom d’un projet pour changer son rang. Glissez une tâche vers la droite pour en faire une sous-tâche.</p>`;
+  return `<div class="lgrid sbox" data-kind="lists">${ls.length ? listCards(ls) : '<div class="card c"><div class="empty">Aucune liste dans ce projet.</div></div>'}
+    <button class="newl c" data-act="list-new">${IC.plus} Nouvelle liste</button></div>
+    <p class="hint c">Glissez une tâche pour la déplacer (appui long au doigt), le nom d’une liste pour changer son rang. Glissez une tâche vers la droite pour en faire une sous-tâche.</p>`;
 }
 /* catégories de la barre latérale (ordinateur) : réordonnables par appui long ou glisser à la souris */
 function navCats() {
   if (!S.td) return '';
   const cur = curCat();
-  return `<div class="ncats sbox" data-kind="cats">${catsSorted().map(x => `<button class="srow ncat ${S.tab === 'tasks' && x.id === cur ? 'on' : ''}" data-sid="${x.id}" data-act="cat-pick" data-v="${x.id}">${esc(catName(x.title))}</button>`).join('')}<button class="ncat new" data-act="cat-new">+ Catégorie</button></div>`;
+  return `<div class="ncats sbox" data-kind="cats">${catsSorted().map(x => `<button class="srow ncat ${S.tab === 'tasks' && x.id === cur ? 'on' : ''}" data-sid="${x.id}" data-act="cat-pick" data-v="${x.id}">${esc(catLabel(x))}</button>`).join('')}<button class="ncat new" data-act="cat-new">+ Projet</button></div>`;
 }
 function listCards(ls) {
   const many = ls.length > 1;                                      // projets réordonnables par leur entête (sbox lists)
@@ -3612,7 +3614,7 @@ function listCards(ls) {
     const doneAll = all.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
     const open = V.doneOpen[l.id];
     return `<section class="lcol c${many ? ' srow" data-sid="' + l.id : ''}" data-list="${l.id}">
-      <div class="sec-h lhead"><span class="lname">${l.num ? `<b class="lnum">${esc(l.num)}</b>` : ''}${esc(l.title)}</span><span class="n">${doneAll.length}/${all.length}</span><button class="ibtn" data-act="list-menu" data-id="${l.id}" aria-label="Options du projet">${IC.more}</button></div>
+      <div class="sec-h lhead"><span class="lname">${esc(l.title)}</span><span class="n">${doneAll.length}/${all.length}</span><button class="ibtn" data-act="list-menu" data-id="${l.id}" aria-label="Options de la liste">${IC.more}</button></div>
       <div class="card lcard" data-list="${l.id}">
       <label class="add byfab"><span class="plus">${IC.plus}</span><input data-add="task" data-list="${l.id}" placeholder="Ajouter une tâche" enterkeyhint="done" autocomplete="off"></label>
       <div class="rows" data-list="${l.id}">${rows}</div>
@@ -3628,7 +3630,7 @@ function taskRow(t, depth, inDone, ctx = 'tasks', inBlk = false) {
   const k = dkey(), on = t.due === k, st = inToday(t, k),   // étoile pleine pour toute tâche d'Aujourd'hui, en retard comprise
     inl = INL && V.edit === t.id, ed = inl || (!inDone && V.edit === t.id), wt = isWait(t, k), rl = isRel(t, k), l = D.lists[t.listId];
   const meta = [];
-  if (ctx === 'today' && !depth && l && l.id !== 'inbox') meta.push(`<span class="pj">${esc(listLabel(l))}</span>`);
+  if (ctx === 'today' && !depth && l && l.id !== 'inbox') { const c = D.cats[listCat(l)]; meta.push((c ? `<span class="pj">${esc(catLabel(c))}</span> · ` : '') + esc(listLabel(l))); }
   if (rl) meta.push('<span class="due late">à relancer</span>');
   else if (wt) meta.push('en attente' + (t.wait !== FOREVER ? ', relance ' + dueLabel(t.wait).toLowerCase() : ''));
   if (t.prog && !t.done) meta.push('<span class="prg">en cours</span>');
@@ -3763,7 +3765,7 @@ function moveItems(t) {
   const cid = listCat(D.lists[t.listId] || {}), cs = catsSorted(), ordc = [...cs.filter(c => c.id === cid), ...cs.filter(c => c.id !== cid)];
   return ordc.map(c => {
     const ls = listsSorted().filter(l => listCat(l) === c.id); if (!ls.length) return '';
-    return `<div class="ms">${cs.length > 1 ? esc(catName(c.title)) : 'Déplacer vers'}</div>` + ls.map(l => `<button data-act="tm-move" data-id="${t.id}" data-v="${l.id}"><span class="chk">${l.id === t.listId ? IC.check : ''}</span>${esc(listLabel(l))}</button>`).join('');
+    return `<div class="ms">${cs.length > 1 ? esc(catLabel(c)) : 'Déplacer vers'}</div>` + ls.map(l => `<button data-act="tm-move" data-id="${t.id}" data-v="${l.id}"><span class="chk">${l.id === t.listId ? IC.check : ''}</span>${esc(listLabel(l))}</button>`).join('');
   }).join('');
 }
 function openTaskMenu(btn, id) {
@@ -3796,11 +3798,11 @@ function setWho(id, v) {
 const openCount = cid => Object.values(D.tasks).filter(t => !t.done && D.lists[t.listId] && listCat(D.lists[t.listId]) === cid).length;
 function openCatMenu(btn) {
   const cs = catsSorted(), cur = curCat(), many = cs.length > 6;
-  const item = c => `<button data-act="cat-pick" data-v="${c.id}" class="${c.id === cur ? 'on' : ''}"><span class="chk">${c.id === cur ? IC.check : ''}</span><span class="cl">${esc(catName(c.title))}</span><span class="cnum">${openCount(c.id) || ''}</span></button>`;
+  const item = c => `<button data-act="cat-pick" data-v="${c.id}" class="${c.id === cur ? 'on' : ''}"><span class="chk">${c.id === cur ? IC.check : ''}</span><span class="cl">${esc(catLabel(c))}</span><span class="cnum">${openCount(c.id) || ''}</span></button>`;
   const rec = many ? recentCats().map(id => D.cats[id]).filter(Boolean).slice(0, 3) : [];
-  const m = openMenu(btn, `${many ? `<label class="mfind">${IC.find}<input data-cfind placeholder="Chercher une catégorie" aria-label="Chercher une catégorie" autocomplete="off"></label>` : ''}
+  const m = openMenu(btn, `${many ? `<label class="mfind">${IC.find}<input data-cfind placeholder="Chercher un projet" aria-label="Chercher un projet" autocomplete="off"></label>` : ''}
     ${rec.length ? `<div class="ms">Récentes</div>${rec.map(item).join('')}<div class="ms">Toutes</div>` : ''}
-    ${cs.map(item).join('')}<hr><button data-act="cat-new">${IC.plus}Nouvelle catégorie</button>`, true);
+    ${cs.map(item).join('')}<hr><button data-act="cat-new">${IC.plus}Nouveau projet</button>`, true);
   m.classList.add('cmenu');
 }
 function recentCats() { try { return JSON.parse(localStorage.getItem('mytodo-cat-recent')) || []; } catch (e) { return []; } }
@@ -3852,15 +3854,15 @@ function commitSheet(s) {
 function ensureInbox() { if (!D.lists.inbox) put('lists', { id: 'inbox', title: 'Sans projet', num: '', catId: catsSorted()[0]?.id || null, order: 0, createdAt: Date.now() }); }
 function commitList(d) {
   const q = sel => sheetRoot().querySelector(sel), inp = q('[data-sedit="list-title"]'); if (!inp) return;
-  const v = inp.value.trim(), num = (q('[data-sedit="list-num"]')?.value || '').trim(), catId = q('[data-sedit="list-cat"]')?.value || curCat() || null; if (!v) return;
-  if (d.id) { const l = D.lists[d.id]; if (l && (l.title !== v || l.catId !== catId || (l.num || '') !== num)) put('lists', { ...l, title: v, num, catId }); }
-  else put('lists', { id: newId(), title: v, num, catId, order: nextOrder(listsSorted()), createdAt: Date.now() });
+  const v = inp.value.trim(), catId = q('[data-sedit="list-cat"]')?.value || curCat() || null; if (!v) return;
+  if (d.id) { const l = D.lists[d.id]; if (l && (l.title !== v || l.catId !== catId)) put('lists', { ...l, title: v, catId }); }
+  else put('lists', { id: newId(), title: v, catId, order: nextOrder(listsSorted()), createdAt: Date.now() });
 }
 function commitCat(d) {
   const inp = sheetRoot().querySelector('[data-sedit="cat-title"]'); if (!inp) return;
-  const v = inp.value.trim(); if (!v) return;
-  if (d.id) { if (D.cats[d.id] && D.cats[d.id].title !== v) put('cats', { ...D.cats[d.id], title: v }); }
-  else { const id = newId(); put('cats', { id, title: v, order: nextOrder(catsSorted()), createdAt: Date.now() }); pickCat(id); }
+  const v = inp.value.trim(), num = (sheetRoot().querySelector('[data-sedit="cat-num"]')?.value || '').trim(); if (!v) return;
+  if (d.id) { const c = D.cats[d.id]; if (c && (c.title !== v || (c.num || '') !== num)) put('cats', { ...c, title: v, num }); }
+  else { const id = newId(); put('cats', { id, title: v, num, order: nextOrder(catsSorted()), createdAt: Date.now() }); pickCat(id); }
 }
 function pickCat(id) {
   V.cat = id || '';
@@ -3876,17 +3878,17 @@ function setDue(id, due) {
 function sheetList(d) {
   const l = d.id && D.lists[d.id];
   const cur = l ? listCat(l) : curCat(), cs = catsSorted();
-  return `<h2>${l ? 'Projet' : 'Nouveau projet'}</h2><input class="field" data-sedit="list-title" value="${esc(l ? l.title : '')}" placeholder="Nom du projet" autocomplete="off">
-  <label class="lab">Numéro (facultatif)</label><input class="field" data-sedit="list-num" value="${esc(l ? l.num || '' : '')}" placeholder="Ex. : FR001.S250015" autocomplete="off">
-  ${cs.length ? `<label class="lab">Catégorie</label><select class="field" data-sedit="list-cat" aria-label="Catégorie">${cs.map(c => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.title) || 'Sans nom'}</option>`).join('')}</select>` : ''}
-  <div class="acts">${l && Object.keys(D.lists).length > 1 ? '<button class="btn danger" data-act="list-del">Supprimer le projet</button>' : ''}${l ? '<button class="btn" data-act="list-save">Fermer</button>' : '<button class="btn" data-act="list-save">Créer</button>'}</div>`;
+  return `${l ? '' : '<h2>Nouvelle liste</h2>'}<input class="field" data-sedit="list-title" value="${esc(l ? l.title : '')}" placeholder="Nom de la liste" aria-label="Nom de la liste" autocomplete="off">
+  ${cs.length ? `<label class="lab">Projet</label><select class="field" data-sedit="list-cat" aria-label="Projet">${cs.map(c => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(catLabel(c))}</option>`).join('')}</select>` : ''}
+  <div class="acts">${l && Object.keys(D.lists).length > 1 ? '<button class="btn danger" data-act="list-del">Supprimer la liste</button>' : ''}${l ? '<button class="btn" data-act="list-save">Fermer</button>' : '<button class="btn" data-act="list-save">Créer</button>'}</div>`;
 }
 function sheetCat(d) {
   const c = d.id && D.cats[d.id], n = c ? Object.values(D.lists).filter(l => listCat(l) === c.id).length : 0;
   const canDel = c && (catsSorted().length > 1 || !n);   // les projets d'une catégorie supprimée vont dans une autre
-  return `<h2>${c ? 'Catégorie' : 'Nouvelle catégorie'}</h2><input class="field" data-sedit="cat-title" value="${esc(c ? c.title : '')}" placeholder="Ex. : Offres, Affaires, Perso" autocomplete="off">
-  ${c ? `<p class="hint">${n ? `${n} projet${n > 1 ? 's' : ''}. ` : ''}Pour ranger un projet ici, ouvrez son menu ⋮ et choisissez la catégorie.${canDel ? '' : ' Seule catégorie : créez-en une autre pour pouvoir la supprimer.'}</p>` : ''}
-  <div class="acts">${canDel ? '<button class="btn danger" data-act="cat-del">Supprimer la catégorie</button>' : ''}${c ? '<button class="btn" data-act="list-save">Fermer</button>' : '<button class="btn" data-act="list-save">Créer</button>'}</div>`;
+  return `<h2>${c ? 'Projet' : 'Nouveau projet'}</h2><input class="field" data-sedit="cat-title" value="${esc(c ? c.title : '')}" placeholder="Nom du projet" aria-label="Nom du projet" autocomplete="off">
+  <label class="lab">Numéro (facultatif)</label><input class="field" data-sedit="cat-num" value="${esc(c ? c.num || '' : '')}" placeholder="Ex. : FR001.S250015" autocomplete="off">
+  ${c ? `<p class="hint">${n ? `${n} liste${n > 1 ? 's' : ''}. ` : ''}Pour ranger une liste ici, ouvrez son menu ⋮ et choisissez le projet.${canDel ? '' : ' Seul projet : créez-en un autre pour pouvoir le supprimer.'}</p>` : ''}
+  <div class="acts">${canDel ? '<button class="btn danger" data-act="cat-del">Supprimer le projet</button>' : ''}${c ? '<button class="btn" data-act="list-save">Fermer</button>' : '<button class="btn" data-act="list-save">Créer</button>'}</div>`;
 }
 /* bouton + du téléphone : fait apparaître le champ « Ajouter » de l'onglet (masqué, .byfab), au focus, clavier ouvert.
    Projet : en tête de « Sans projet » s'il est dans la catégorie choisie, sinon du premier projet ; Aujourd'hui : carte du jour.
@@ -4015,7 +4017,7 @@ document.addEventListener('click', async e => {
       const cid = V.sheet.data.id, ls = Object.values(D.lists).filter(l => listCat(l) === cid), to = catsSorted().find(x => x.id !== cid);
       closeSheetNow();
       setTimeout(async () => {
-        if (!await confirmSheet(`Supprimer la catégorie ?${ls.length && to ? ` ${ls.length > 1 ? `Ses ${ls.length} projets passent` : 'Son projet passe'} dans « ${to.title || 'Sans nom'} ».` : ''}`)) return;
+        if (!await confirmSheet(`Supprimer le projet ?${ls.length && to ? ` ${ls.length > 1 ? `Ses ${ls.length} listes passent` : 'Sa liste passe'} dans « ${catLabel(to)} ».` : ''}`)) return;
         ls.forEach(l => put('lists', { ...l, catId: to ? to.id : null })); del('cats', cid); pickCat(to ? to.id : ''); ensure(); render(false);
       }, 60);
       break;
@@ -4024,7 +4026,7 @@ document.addEventListener('click', async e => {
       const lid = V.sheet.data.id, n = Object.values(D.tasks).filter(t => t.listId === lid).length;
       V.sheet.kind = 'none'; closeSheetNow();                 // pas d'enregistrement du nom à la fermeture : le projet part
       setTimeout(async () => {
-        if (!await confirmSheet(n ? `Supprimer le projet et ses ${n} tâche${n > 1 ? 's' : ''} ?` : 'Supprimer le projet ?')) return;
+        if (!await confirmSheet(n ? `Supprimer la liste et ses ${n} tâche${n > 1 ? 's' : ''} ?` : 'Supprimer la liste ?')) return;
         Object.values(D.tasks).filter(t => t.listId === lid).forEach(t => del('tasks', t.id)); del('lists', lid); render(false);
       }, 60);
       break;
@@ -4073,7 +4075,7 @@ document.addEventListener('keydown', e => {
     inp.value = '';
     render(false);
   }
-  if (e.target.matches('[data-sedit="list-title"], [data-sedit="list-num"], [data-sedit="cat-title"]') && e.key === 'Enter') { e.preventDefault(); closeSheet(); }
+  if (e.target.matches('[data-sedit="list-title"], [data-sedit="cat-title"], [data-sedit="cat-num"]') && e.key === 'Enter') { e.preventDefault(); closeSheet(); }
   if (e.target.matches('.ed-title, .ed-note') && (e.key === 'Escape' || (e.key === 'Enter' && e.target.matches('.ed-title')))) {
     e.preventDefault();
     if (e.key === 'Enter' && e.target.dataset.sedit === 'task-title' && !INL) { flushEdit(); e.target.blur(); return; }   // page de la tâche : Entrée ferme le clavier, la page reste
