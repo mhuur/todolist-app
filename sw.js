@@ -5,7 +5,7 @@
    ⚠️ Stratégie « réseau d'abord » pour la navigation : index.html n'est JAMAIS servi
    depuis le cache tant que le réseau répond, sinon un déploiement (push sur main)
    ne serait plus visible. Le cache ne sert que de secours hors ligne.
-   Les requêtes tierces (Firebase, Google Fonts, CDN React/Babel) ne sont pas
+   Les requêtes tierces (Firebase, Google Fonts) ne sont pas
    interceptées du tout. */
 const CACHE = 'mytodo-shell-v1';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
