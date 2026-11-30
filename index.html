@@ -1638,7 +1638,10 @@ function render(){
   const _comboActive=document.activeElement;
   const _comboFocusId=(_comboActive&&_comboActive.id&&_comboActive.id.startsWith('pl-combo-'))?_comboActive.id:null;
   const _comboPos=(_comboFocusId&&typeof _comboActive.selectionStart==='number')?_comboActive.selectionStart:null;
+  /* Fournisseurs : le rendu reconstruit toute la page, donc la liste (.c2wrap .list) repartait en haut à chaque action (modifier un contact, étoile, ajout de produit…). On garde sa position tant que la vue et le filtre pays ne changent pas. */
+  const _crmL=document.querySelector(".c2wrap .list"),_crmK=S.crmView+"|"+S.crmCont+"|"+S.crmPays,_crmY=(_crmL&&S.tab==="crm"&&_crmL.dataset.k===_crmK)?_crmL.scrollTop:0;
   document.getElementById("app").innerHTML=sb+`<div class="${mainCls}">${h}</div>`;syncEl=document.getElementById('sync-ind');
+  if(S.tab==="crm"){const l=document.querySelector(".c2wrap .list");if(l){l.dataset.k=_crmK;if(_crmY)l.scrollTop=_crmY}}
   if(_td){if(_tdTab)TD.mount();else TD.leave()}
   if(_comboFocusId){const el=document.getElementById(_comboFocusId);if(el){el.focus();if(_comboPos!==null&&typeof el.setSelectionRange==='function')try{el.setSelectionRange(_comboPos,_comboPos)}catch(e){}}}
   requestAnimationFrame(sEd)}
