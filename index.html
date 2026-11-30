@@ -570,6 +570,14 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 .c2wrap .ent .addr:focus,.c2wrap .ctform input:focus{border-color:var(--ekopak-light-blue);box-shadow:var(--pl-ring)}
 .c2wrap .ent .addr::placeholder,.c2wrap .ctform input::placeholder{color:var(--neutral-400)}
 .c2wrap .ent .addr{flex:1}
+.c2wrap .lk{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;flex:none;border-radius:8px;background:var(--deep-blue-50);color:var(--ekopak-deep-blue);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+.c2wrap .lk:hover{background:var(--deep-blue-100)}
+.c2wrap .lk svg{width:13px;height:13px}
+.c2wrap .note{display:block;width:100%;box-sizing:border-box;min-height:52px;margin:0 0 4px;resize:vertical;border:1.5px solid var(--border-default);border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:500;line-height:1.45;font-family:inherit;background:var(--surface-card);color:var(--text-strong);outline:none}
+.c2wrap .note:focus{border-color:var(--ekopak-light-blue);box-shadow:var(--pl-ring)}
+.c2wrap .note::placeholder{color:var(--neutral-400)}
+.c2wrap .contact .rl{display:block;font-weight:500;font-size:11.5px;color:var(--text-muted)}
+.c2wrap .contact{gap:10px}
 .c2wrap .ctform{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0}
 .c2wrap .ctform input{flex:1 1 150px}
 .c2wrap .ctform .ok{height:30px;padding:0 12px;border:none;border-radius:8px;background:var(--ekopak-deep-blue);color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
@@ -1153,6 +1161,9 @@ body.td-tpopen #td-fab{display:none!important}
   .c2wrap .ent .addr,.c2wrap .ctform input{height:40px;flex:1 1 100%}
   .c2wrap .ctform .ok,.c2wrap .ctform .no{height:40px}
   .c2wrap .ctadd{padding:8px 10px}
+  .c2wrap .lk{height:40px;flex:1 1 100%;justify-content:center}
+  .c2wrap .exp{display:none}
+  .c2wrap .contact .nm{flex:1 1 60%}
 
   /* ══ Corbeille ══ */
   .k2wrap .htop{gap:12px;padding:12px 16px}
@@ -1796,25 +1807,25 @@ function gcCaptureCred(result){try{const c=result&&result.credential;if(c&&c.acc
 // re-auth pour obtenir un token Google frais — DOIT être appelé depuis un geste user (clic), sinon popup bloquée
 async function gcReauth(){const provider=new firebase.auth.GoogleAuthProvider();provider.addScope(GC_SCOPE);const result=await auth.signInWithPopup(provider);gcCaptureCred(result);if(!gcToken)throw new Error("no-token")}
 // récupère toutes les connexions (pagination People API)
-async function gcFetchConnections(){let base="https://people.googleapis.com/v1/people/me/connections?personFields=names,emailAddresses,phoneNumbers,organizations&pageSize=1000&sortOrder=FIRST_NAME_ASCENDING";const out=[];let page="";do{const r=await fetch(base+(page?("&pageToken="+page):""),{headers:{Authorization:"Bearer "+gcToken}});if(r.status===401){gcClearToken();throw new Error("token-expired")}if(!r.ok)throw new Error("people-api-"+r.status);const d=await r.json();(d.connections||[]).forEach(c=>out.push(c));page=d.nextPageToken||""}while(page);return out}
+async function gcFetchConnections(){let base="https://people.googleapis.com/v1/people/me/connections?personFields=names,emailAddresses,phoneNumbers,organizations,addresses&pageSize=1000&sortOrder=FIRST_NAME_ASCENDING";const out=[];let page="";do{const r=await fetch(base+(page?("&pageToken="+page):""),{headers:{Authorization:"Bearer "+gcToken}});if(r.status===401){gcClearToken();throw new Error("token-expired")}if(!r.ok)throw new Error("people-api-"+r.status);const d=await r.json();(d.connections||[]).forEach(c=>out.push(c));page=d.nextPageToken||""}while(page);return out}
 // mappe une personne Google -> {name,email,phone,org,gId} ; null si aucune organisation
-function gcMapPerson(c){const org=(c.organizations&&c.organizations[0]&&(c.organizations[0].name||"").trim())||"";if(!org)return null;const name=(c.names&&c.names[0]&&c.names[0].displayName)||"";const email=(c.emailAddresses&&c.emailAddresses[0]&&c.emailAddresses[0].value)||"";const phone=(c.phoneNumbers&&c.phoneNumbers[0]&&(c.phoneNumbers[0].canonicalForm||c.phoneNumbers[0].value))||"";return {name,email,phone,org,gId:c.resourceName||""}}
+function gcMapPerson(c){const org=(c.organizations&&c.organizations[0]&&(c.organizations[0].name||"").trim())||"";if(!org)return null;const name=(c.names&&c.names[0]&&c.names[0].displayName)||"";const email=(c.emailAddresses&&c.emailAddresses[0]&&c.emailAddresses[0].value)||"";const phone=(c.phoneNumbers&&c.phoneNumbers[0]&&(c.phoneNumbers[0].canonicalForm||c.phoneNumbers[0].value))||"";const ad=(c.addresses&&c.addresses[0])||{};return {name,email,phone,org,gId:c.resourceName||"",cc:(ad.countryCode||"").trim(),ctry:(ad.country||"").trim()}}
 // sync coeur : reconstruit les contacts importés (src 'g') sur les fiches, garde les manuels, collecte les orgs non matchées
 async function gcSyncContacts(opts){opts=opts||{};if(gcSyncing)return {ok:false,reason:"busy"};if(!gcToken&&!gcLoadToken()){if(opts.interactive){try{await gcReauth()}catch(e){return {ok:false,reason:"auth-"+(e.message||"fail")}}}else return {ok:false,reason:"no-token"}}
   gcSyncing=true;let people;
   try{people=await gcFetchConnections()}
   catch(e){if(e.message==="token-expired"&&opts.interactive){try{await gcReauth();people=await gcFetchConnections()}catch(e2){gcSyncing=false;return {ok:false,reason:e2.message}}}else{gcSyncing=false;return {ok:false,reason:e.message}}}
   const res=gcRemap(people);gcLastSync=Date.now();gcSyncing=false;save();
-  return {ok:true,attached:res.attached,withOrg:res.withOrg,total:people.length,unmatched:res.unmatched}}
+  return {ok:true,attached:res.attached,withOrg:res.withOrg,total:people.length,unmatched:res.unmatched,pays:res.pays}}
 // reconstruit contacts importés (src 'g') + S.crm.contactPending depuis une liste People; honore contactAlias/contactIgnore
 function gcRemap(people){people=people||[];
   S.crm.suppliers.forEach(s=>{s.contacts=(s.contacts||[]).filter(c=>c.src!=="g")});
   // Après le strip des 'g', tout contact restant avec un gId est un contact réattribué manuellement (src 'm') : on ne réimporte pas son entrée Google, où que soit le fournisseur d'origine.
   const manualG=new Set();S.crm.suppliers.forEach(s=>(s.contacts||[]).forEach(c=>{if(c.gId)manualG.add(c.gId)}));
   const pend={};let attached=0,withOrg=0;
-  people.forEach(p=>{const m=gcMapPerson(p);if(!m)return;if(m.gId&&(manualG.has(m.gId)||(S.crm.contactHide&&S.crm.contactHide[m.gId]))){if(manualG.has(m.gId))attached++;return}withOrg++;const ct={name:m.name,email:m.email,phone:m.phone,gId:m.gId,src:"g"};const sup=crmMatchOrg(m.org);if(sup){if(!Array.isArray(sup.contacts))sup.contacts=[];sup.contacts.push(ct);attached++;return}const k=normOrg(m.org)||m.org;if(S.crm.contactIgnore&&S.crm.contactIgnore[k])return;(pend[k]=pend[k]||{org:m.org,key:k,contacts:[]}).contacts.push(ct)});
+  people.forEach(p=>{const m=gcMapPerson(p);if(!m)return;if(m.gId&&(manualG.has(m.gId)||(S.crm.contactHide&&S.crm.contactHide[m.gId]))){if(manualG.has(m.gId))attached++;return}withOrg++;const ct={name:m.name,email:m.email,phone:m.phone,gId:m.gId,src:"g"};if(m.cc)ct.cc=m.cc;if(m.ctry)ct.ctry=m.ctry;const sup=crmMatchOrg(m.org);if(sup){if(!Array.isArray(sup.contacts))sup.contacts=[];sup.contacts.push(ct);attached++;return}const k=normOrg(m.org)||m.org;if(S.crm.contactIgnore&&S.crm.contactIgnore[k])return;(pend[k]=pend[k]||{org:m.org,key:k,contacts:[]}).contacts.push(ct)});
   S.crm.contactPending=Object.values(pend).sort((a,b)=>b.contacts.length-a.contacts.length);
-  return {attached,withOrg,unmatched:S.crm.contactPending.length}}
+  return {attached,withOrg,unmatched:S.crm.contactPending.length,pays:crmGuessPays()}}
 // résolution d'une org « à rattacher » : créer / lier / ignorer (rattachement instantané depuis les contacts déjà en pending)
 function gcAttachPending(key,s){const p=(S.crm.contactPending||[]).find(x=>x.key===key);if(p){if(!Array.isArray(s.contacts))s.contacts=[];p.contacts.forEach(c=>s.contacts.push(Object.assign({},c)))}S.crm.contactAlias[key]=s.id;S.crm.contactPending=(S.crm.contactPending||[]).filter(x=>x.key!==key);save();render()}
 function gcResolveCreate(key,org){org=(org||"").trim();if(!org)return;let s=S.crm.suppliers.find(x=>normOrg(x.name)===normOrg(org));if(!s){s={id:gid(),name:org,products:[],contacts:[]};S.crm.suppliers.push(s)}gcAttachPending(key,s)}
@@ -1831,6 +1842,9 @@ const CRM_ICO={
   mail:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>`,
   phone:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c1 .3 2 .6 3 .7a2 2 0 0 1 1.6 2z"/></svg>`,
   move:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 21l-4-4 4-4"/></svg>`,
+  dl:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>`,
+  pin:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`,
+  ext:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>`,
   edit:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`,
 };
 let crmDelC=null; // {kind:'sup'|'prod', id?, name?, label} — confirmation de suppression CRM (transient)
@@ -1849,8 +1863,10 @@ function crmCtDel(sid,idx){const s=S.crm.suppliers.find(x=>x.id===sid);if(!s)ret
 let crmCtEd=null; // {sid, idx} — formulaire de contact ouvert (transient)
 function crmCtEdOpen(sid,idx){crmCtEd={sid,idx};crmCtMv=null;S.ex['crm_s_'+sid]=true;render();requestAnimationFrame(()=>{const i=document.getElementById('ctf-n');if(i)i.focus()})}
 function crmCtEdCancel(){if(!crmCtEd)return;crmCtEd=null;render()}
-function crmCtEdSave(){if(!crmCtEd)return;const s=S.crm.suppliers.find(x=>x.id===crmCtEd.sid),v=id=>((document.getElementById(id)||{}).value||"").trim();const name=v('ctf-n'),email=v('ctf-e'),phone=v('ctf-p');if(!s){crmCtEd=null;return render()}if(!name&&!email&&!phone){toast('Saisir un nom, un e-mail ou un téléphone');return}if(!Array.isArray(s.contacts))s.contacts=[];const c=crmCtEd.idx<0?null:s.contacts[crmCtEd.idx];if(c){c.name=name;c.email=email;c.phone=phone;if(c.src==='g')c.src='m'}else s.contacts.push({name,email,phone,src:'m'});crmCtEd=null;save();render()}
-function crmCtForm(c){c=c||{};return `<div class="ctform" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){event.preventDefault();crmCtEdSave()}else if(event.key==='Escape')crmCtEdCancel()"><input id="ctf-n" placeholder="Nom" value="${esc(c.name||"")}"><input id="ctf-e" type="email" placeholder="E-mail" value="${esc(c.email||"")}"><input id="ctf-p" type="tel" placeholder="Téléphone" value="${esc(c.phone||"")}"><button class="ok" onclick="crmCtEdSave()">Enregistrer</button><button class="no" onclick="crmCtEdCancel()">Annuler</button></div>`}
+function crmCtEdSave(){if(!crmCtEd)return;const s=S.crm.suppliers.find(x=>x.id===crmCtEd.sid),v=id=>((document.getElementById(id)||{}).value||"").trim();const name=v('ctf-n'),role=v('ctf-r'),email=v('ctf-e'),phone=v('ctf-p');if(!s){crmCtEd=null;return render()}if(!name&&!email&&!phone){toast('Saisir un nom, un e-mail ou un téléphone');return}if(!Array.isArray(s.contacts))s.contacts=[];let c=crmCtEd.idx<0?null:s.contacts[crmCtEd.idx];if(c){c.name=name;c.email=email;c.phone=phone;if(c.src==='g')c.src='m'}else{c={name,email,phone,src:'m'};s.contacts.push(c)}if(role)c.role=role;else delete c.role;crmCtEd=null;save();render()}
+// crmCtMain : contact principal du fournisseur (un seul, c.main) — affiché en tête
+function crmCtMain(sid,idx){const s=S.crm.suppliers.find(x=>x.id===sid),c=s&&(s.contacts||[])[idx];if(!c)return;const on=!c.main;s.contacts.forEach(x=>{delete x.main});if(on)c.main=true;crmCtEd=null;crmCtMv=null;save();render()}
+function crmCtForm(c){c=c||{};return `<div class="ctform" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){event.preventDefault();crmCtEdSave()}else if(event.key==='Escape')crmCtEdCancel()"><input id="ctf-n" placeholder="Nom" value="${esc(c.name||"")}"><input id="ctf-r" placeholder="Fonction (commercial, technique, SAV…)" value="${esc(c.role||"")}"><input id="ctf-e" type="email" placeholder="E-mail" value="${esc(c.email||"")}"><input id="ctf-p" type="tel" placeholder="Téléphone" value="${esc(c.phone||"")}"><button class="ok" onclick="crmCtEdSave()">Enregistrer</button><button class="no" onclick="crmCtEdCancel()">Annuler</button></div>`}
 // ▼ CRM_GEO — pays (nom français) rangés par continent ; un fournisseur porte s.country (un nom de cette liste) et s.address (texte libre), son continent se déduit de son pays (CRM_CONT)
 const CRM_GEO={
   "Europe":"Albanie|Allemagne|Andorre|Autriche|Belgique|Biélorussie|Bosnie-Herzégovine|Bulgarie|Chypre|Croatie|Danemark|Espagne|Estonie|Finlande|France|Grèce|Hongrie|Irlande|Islande|Italie|Kosovo|Lettonie|Liechtenstein|Lituanie|Luxembourg|Macédoine du Nord|Malte|Moldavie|Monaco|Monténégro|Norvège|Pays-Bas|Pologne|Portugal|République tchèque|Roumanie|Royaume-Uni|Russie|Saint-Marin|Serbie|Slovaquie|Slovénie|Suède|Suisse|Ukraine|Vatican",
@@ -1875,12 +1891,29 @@ function crmGeoBar(){const n={},np={},tot=S.crm.suppliers.length;let none=0;S.cr
   h+=`</div>`;
   if(S.crmCont){const ps=Object.keys(np).filter(p=>CRM_CONT[p]===S.crmCont).sort((a,b)=>a.localeCompare(b,"fr"));if(ps.length>1){h+=`<div class="geo sub">`;ps.forEach(p=>{h+=chip(S.crmPays===p,p,np[p],`crmGeoPays(${esc(JSON.stringify(p))})`)});h+=`</div>`}}
   return h}
-// ▼ crmPays* — combobox « Pays » d'une fiche fournisseur (liste fermée CRM_PAYS, recherche sans accent) ; crmSetAddr : adresse saisie sans re-render
+// ▼ crmPays* — combobox « Pays » d'une fiche fournisseur (liste fermée CRM_PAYS, recherche sans accent)
 function crmPaysFilter(sid,rawQ){const w=document.getElementById('acw-py-'+sid),s=S.crm.suppliers.find(x=>x.id===sid);if(!w||!s)return;const q=crmNorm(rawQ);let html=s.country?`<div class="ac-item create" onmousedown="crmSetPays('${sid}','')">Retirer le pays</div>`:"";CRM_PAYS.filter(p=>!q||crmNorm(p).includes(q)).sort((a,b)=>(crmNorm(a).startsWith(q)?0:1)-(crmNorm(b).startsWith(q)?0:1)).forEach(p=>{html+=`<div class="ac-item" data-p="${esc(p)}" onmousedown="crmSetPays('${sid}',${esc(JSON.stringify(p))})">${esc(p)} <span style="color:var(--neutral-400)">· ${esc(CRM_CONT[p])}</span></div>`});w.querySelector('.ac-list').innerHTML=html||'<div class="ac-item" style="color:var(--neutral-400)">Aucun pays</div>';w.classList.add('open')}
 function crmPaysKey(sid,e){if(e.key==='Enter'){e.preventDefault();const it=document.querySelector('#acw-py-'+sid+' .ac-item[data-p]');if(it&&e.target.value.trim())crmSetPays(sid,it.dataset.p);else e.target.blur()}else if(e.key==='Escape')e.target.blur()}
 function crmPaysBlur(sid,el){setTimeout(()=>{if(!document.body.contains(el))return;const s=S.crm.suppliers.find(x=>x.id===sid);el.value=s&&s.country||"";const w=el.closest('.ac-wrap');if(w)w.classList.remove('open')},150)}
-function crmSetPays(sid,p){const s=S.crm.suppliers.find(x=>x.id===sid);if(!s)return;if(p)s.country=p;else delete s.country;save();render()}
-function crmSetAddr(sid,v){const s=S.crm.suppliers.find(x=>x.id===sid);if(!s)return;if(v.trim())s.address=v;else delete s.address;save()}
+function crmSetPays(sid,p){const s=S.crm.suppliers.find(x=>x.id===sid);if(!s)return;if(p){s.country=p;delete s.countryOff}else{delete s.country;s.countryOff=true}save();render()}
+// ▼ crmSetFld — adresse, site web et note d'un fournisseur (k = address | web | note), saisis sans re-render ; crmEntLinks remet à jour les liens « Ouvrir le site » et « Google Maps » de la fiche
+function crmSetFld(sid,k,v){const s=S.crm.suppliers.find(x=>x.id===sid);if(!s)return;if(v.trim())s[k]=v;else delete s[k];crmEntLinks(s);save()}
+function crmWebUrl(v){v=(v||"").trim();return v?(/^https?:\/\//i.test(v)?v:"https://"+v):""}
+function crmMapUrl(s){return s.address?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.address+(CRM_CONT[s.country]?", "+s.country:"")):""}
+function crmEntLinks(s){[["lkw-",crmWebUrl(s.web)],["lkm-",crmMapUrl(s)]].forEach(([p,u])=>{const a=document.getElementById(p+s.id);if(a){a.href=u||"#";a.style.display=u?"":"none"}})}
+// ▼ crmGuessPays — pré-remplit le pays des fournisseurs qui n'en ont pas, d'après leurs contacts : code pays de l'adresse Google (c.cc), sinon nom du pays (c.ctry), sinon indicatif du téléphone (+49 → Allemagne ; +1 et +7 ignorés, partagés entre plusieurs pays). Le pays le plus fréquent gagne. Un pays retiré à la main (s.countryOff) n'est plus deviné. Appelé par gcRemap à chaque resync.
+const CRM_ISO_ALIAS={CZ:"République tchèque",VA:"Vatican",MM:"Birmanie",HK:"Hong Kong",KG:"Kirghizistan",PS:"Palestine",VC:"Saint-Vincent-et-les-Grenadines",CG:"Congo",CI:"Côte d'Ivoire",CD:"République démocratique du Congo"};
+const CRM_DIAL={};"20EG 27ZA 30GR 31NL 32BE 33FR 34ES 36HU 39IT 40RO 41CH 43AT 44GB 45DK 46SE 47NO 48PL 49DE 51PE 52MX 53CU 54AR 55BR 56CL 57CO 58VE 60MY 61AU 62ID 63PH 64NZ 65SG 66TH 81JP 82KR 84VN 86CN 90TR 91IN 92PK 93AF 94LK 95MM 98IR 212MA 213DZ 216TN 218LY 220GM 221SN 223ML 224GN 225CI 226BF 227NE 228TG 229BJ 230MU 233GH 234NG 237CM 241GA 242CG 243CD 244AO 250RW 251ET 254KE 255TZ 256UG 258MZ 260ZM 261MG 263ZW 264NA 267BW 351PT 352LU 353IE 354IS 355AL 356MT 357CY 358FI 359BG 370LT 371LV 372EE 373MD 374AM 375BY 376AD 377MC 380UA 381RS 382ME 385HR 386SI 387BA 389MK 420CZ 421SK 423LI 852HK 880BD 886TW 961LB 962JO 964IQ 965KW 966SA 968OM 971AE 972IL 973BH 974QA 976MN 977NP 994AZ 995GE 998UZ".split(" ").forEach(x=>{CRM_DIAL[x.slice(0,-2)]=x.slice(-2)});
+let _crmIso=null,_crmNm=null; // code ISO -> pays de CRM_PAYS ; nom normalisé (français ou anglais) -> pays de CRM_PAYS
+function crmIsoInit(){if(_crmIso)return;_crmIso=Object.assign({},CRM_ISO_ALIAS);_crmNm={};CRM_PAYS.forEach(p=>{_crmNm[crmNorm(p)]=p});let fr,en;try{fr=new Intl.DisplayNames(["fr"],{type:"region",fallback:"none"});en=new Intl.DisplayNames(["en"],{type:"region",fallback:"none"})}catch(e){return}const A="ABCDEFGHIJKLMNOPQRSTUVWXYZ";for(const a of A)for(const b of A){const k=a+b;let n,m;try{n=fr.of(k);m=en.of(k)}catch(e){continue}if(!n)continue;const p=_crmIso[k]||_crmNm[crmNorm(n)];if(!p)continue;_crmIso[k]=p;_crmNm[crmNorm(n)]=p;if(m)_crmNm[crmNorm(m)]=p}}
+function crmPaysOf(c){crmIsoInit();const k=(c.cc||"").toUpperCase();if(_crmIso[k])return _crmIso[k];if(c.ctry&&_crmNm[crmNorm(c.ctry)])return _crmNm[crmNorm(c.ctry)];const d=(c.phone||"").replace(/[^\d+]/g,"").replace(/^00/,"+");if(d[0]!=="+")return "";const iso=CRM_DIAL[d.slice(1,3)]||CRM_DIAL[d.slice(1,4)];return iso&&_crmIso[iso]||""}
+function crmGuessPays(){let n=0;S.crm.suppliers.forEach(s=>{if(CRM_CONT[s.country]||s.countryOff)return;const t={};let best="";(s.contacts||[]).forEach(c=>{const p=crmPaysOf(c);if(!p)return;t[p]=(t[p]||0)+1;if(!best||t[p]>t[best])best=p});if(best){s.country=best;n++}});return n}
+// ▼ crmSupList / crmCsv / crmExport — liste des fournisseurs affichés (filtre pays + recherche) et son export CSV (séparateur « ; », BOM UTF-8 pour Excel ; une ligne par contact, une seule si le fournisseur n'a pas de contact)
+function crmCtHit(s,q){return !!q&&(s.contacts||[]).some(c=>((c.name||"")+" "+(c.role||"")+" "+(c.email||"")+" "+(c.phone||"")).toLowerCase().includes(q))}
+function crmCtSort(s){return (s.contacts||[]).slice().sort((a,b)=>(b.main?1:0)-(a.main?1:0)||(a.name||"").localeCompare(b.name||""))}
+function crmSupList(){const q=S.crmQ.toLowerCase().trim();return S.crm.suppliers.filter(s=>crmGeoOk(s)&&(!q||s.name.toLowerCase().includes(q)||((s.country||"")+" "+(s.address||"")).toLowerCase().includes(q)||crmCtHit(s,q))).sort((a,b)=>a.name.localeCompare(b.name))}
+function crmCsv(){const cell=v=>{v=v==null?"":String(v);return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const rows=[["Fournisseur","Pays","Continent","Adresse","Site web","Note","Produits","Contact","Fonction","E-mail","Téléphone","Principal"]];crmSupList().forEach(s=>{const b=[s.name,CRM_CONT[s.country]?s.country:"",CRM_CONT[s.country]||"",s.address||"",s.web||"",s.note||"",s.products.slice().sort((a,b)=>a.localeCompare(b)).join(", ")];const cts=crmCtSort(s);if(!cts.length)rows.push(b.concat(["","","","",""]));cts.forEach(c=>rows.push(b.concat([c.name||"",c.role||"",c.email||"",c.phone||"",c.main?"oui":""])))});return rows.map(r=>r.map(cell).join(";")).join("\r\n")}
+function crmExport(){const n=crmSupList().length;if(!n)return toast("Aucun fournisseur à exporter");const d=new Date(),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+crmCsv()],{type:"text/csv;charset=utf-8"}));a.download="fournisseurs-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(n+" fournisseur"+(n>1?"s":"")+" exporté"+(n>1?"s":""))}
 function rCRM(){
   const isSup=S.crmView==="sup";
   const q=S.crmQ.toLowerCase().trim();
@@ -1888,18 +1921,18 @@ function rCRM(){
   const searchPh=isSup?"Rechercher un fournisseur, un contact, un pays / ajouter…":"Rechercher / ajouter un produit…";
   const geo=!!(S.crmCont||S.crmPays);
   // Recherche étendue aux contacts (nom, email, téléphone) : un fournisseur matche aussi via ses contacts, et sa carte s'ouvre alors automatiquement pour les montrer.
-  const ctHit=s=>!!q&&(s.contacts||[]).some(c=>((c.name||"")+" "+(c.email||"")+" "+(c.phone||"")).toLowerCase().includes(q));
+  const ctHit=s=>crmCtHit(s,q);
   let h=`<div class="c2wrap"><div class="htop"><div><div class="ov">CRM fournisseurs</div><h1>Fournisseurs</h1></div>`;
   h+=`<div class="qadd">${CRM_ICO.search}<input id="crm-search" placeholder="${searchPh}" value="${esc(S.crmQ)}" oninput="S.crmQ=this.value;render();requestAnimationFrame(()=>{const el=document.getElementById('crm-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}})" onkeydown="if(event.key==='Enter'){event.preventDefault();crmAdd()}"></div>`;
   h+=`<div class="grow"></div>`;
   h+=`<div class="seg"><button class="${isSup?"on":""}" onclick="S.crmView='sup';S.crmQ='';render()">Fournisseurs</button><button class="${!isSup?"on":""}" onclick="S.crmView='prod';S.crmQ='';render()">Produits</button></div>`;
+  if(isSup)h+=`<button class="resync exp" onclick="crmExport()" title="Exporter la liste affichée au format CSV">${CRM_ICO.dl}Exporter</button>`;
   h+=`<button class="resync" id="crm-resync" onclick="crmResync()" title="Synchroniser mes contacts Google">${CRM_ICO.resync}Resync contacts</button></div>`;
   h+=`<div class="list">`;
   if(gcSyncMsg)h+=`<div class="synmsg ${gcSyncErr?"err":""}">${esc(gcSyncMsg)}</div>`;
   h+=crmGeoBar();
   if(isSup){
-    let sups=S.crm.suppliers.filter(s=>crmGeoOk(s)&&(!q||s.name.toLowerCase().includes(q)||((s.country||"")+" "+(s.address||"")).toLowerCase().includes(q)||ctHit(s)));
-    sups.sort((a,b)=>a.name.localeCompare(b.name));
+    let sups=crmSupList();
     if(!sups.length&&qt)h+=`<div class="createrow" onclick="crmAddSup('${esc(qt)}')">＋ Créer « ${esc(qt)} »</div>`;
     const pend=S.crm.contactPending||[];
     if(pend.length&&!q&&!geo){
@@ -1924,20 +1957,22 @@ function rCRM(){
       h+=`<div class="card"><div class="card-hd" onclick="S.ex['crm_s_${s.id}']=!S.ex['crm_s_${s.id}'];render()"><span class="cv ${open?"op":""}">${I.chev}</span><input class="cname" value="${esc(s.name)}" placeholder="Nom du fournisseur…" onclick="event.stopPropagation()" oninput="crmRenSup('${s.id}',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">${CRM_CONT[s.country]?`<span class="badge pays">${esc(s.country)}</span>`:""}<span class="badge">${s.products.length} produit${s.products.length>1?"s":""}</span>${s.contacts&&s.contacts.length?`<span class="badge cts">${s.contacts.length} contact${s.contacts.length>1?"s":""}</span>`:""}<button class="xdel" onclick="event.stopPropagation();crmAskDelSup('${s.id}')" title="Supprimer">${CRM_ICO.trash}</button></div>`;
       if(open){
         h+=`<div class="card-bd">`;
-        h+=`<div class="ctshd">Entreprise</div><div class="ent"><div class="ac-wrap pays" id="acw-py-${s.id}"><input placeholder="Pays…" value="${esc(s.country||"")}" autocomplete="off" onfocus="this.select();crmPaysFilter('${s.id}','')" oninput="crmPaysFilter('${s.id}',this.value)" onkeydown="crmPaysKey('${s.id}',event)" onblur="crmPaysBlur('${s.id}',this)" onclick="event.stopPropagation()"><div class="ac-list"></div></div><input class="addr" placeholder="Adresse (rue, code postal, ville)…" value="${esc(s.address||"")}" autocomplete="off" oninput="crmSetAddr('${s.id}',this.value)" onclick="event.stopPropagation()"></div>`;
+        h+=`<div class="ctshd">Entreprise</div><div class="ent"><div class="ac-wrap pays" id="acw-py-${s.id}"><input placeholder="Pays…" value="${esc(s.country||"")}" autocomplete="off" onfocus="this.select();crmPaysFilter('${s.id}','')" oninput="crmPaysFilter('${s.id}',this.value)" onkeydown="crmPaysKey('${s.id}',event)" onblur="crmPaysBlur('${s.id}',this)" onclick="event.stopPropagation()"><div class="ac-list"></div></div><input class="addr" placeholder="Adresse (rue, code postal, ville)…" value="${esc(s.address||"")}" autocomplete="off" oninput="crmSetFld('${s.id}','address',this.value)" onclick="event.stopPropagation()"><a class="lk" id="lkm-${s.id}" href="${esc(crmMapUrl(s)||"#")}" target="_blank" rel="noopener" style="${crmMapUrl(s)?"":"display:none"}" onclick="event.stopPropagation()">${CRM_ICO.pin}Google Maps</a></div>`;
+        h+=`<div class="ent"><input class="addr" placeholder="Site web…" value="${esc(s.web||"")}" autocomplete="off" oninput="crmSetFld('${s.id}','web',this.value)" onclick="event.stopPropagation()"><a class="lk" id="lkw-${s.id}" href="${esc(crmWebUrl(s.web)||"#")}" target="_blank" rel="noopener" style="${s.web?"":"display:none"}" onclick="event.stopPropagation()">${CRM_ICO.ext}Ouvrir le site</a></div>`;
+        h+=`<textarea class="note" rows="2" placeholder="Note (délais, conditions, dernier échange)…" oninput="crmSetFld('${s.id}','note',this.value)" onclick="event.stopPropagation()">${esc(s.note||"")}</textarea>`;
         h+=`<div class="ctshd">Produits</div>`;
         h+=`<div class="iadd"><div class="ac-wrap" id="acw-cs-${s.id}"><input placeholder="Ajouter un produit…" onfocus="acOpen('acw-cs-${s.id}')" oninput="crmProdFilter('${s.id}',this.value)" onclick="event.stopPropagation()"><div class="ac-list" id="acl-cs-${s.id}"></div></div></div>`;
         s.products.slice().sort((a,b)=>a.localeCompare(b)).forEach(p=>{
           h+=`<div class="item"><span>${esc(p)}</span><button class="xdel" onclick="event.stopPropagation();crmRemProdFromSup('${s.id}','${esc(p)}')" title="Retirer">${CRM_ICO.x}</button></div>`;
         });
-        const cts=(s.contacts||[]).slice().sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+        const cts=crmCtSort(s);
         const ed=crmCtEd&&crmCtEd.sid===s.id?crmCtEd.idx:null;
         h+=`<div class="ctshd">Contacts<button class="ctadd" onclick="event.stopPropagation();crmCtEdOpen('${s.id}',-1)">＋ Ajouter un contact</button></div>`;
         if(ed===-1)h+=crmCtForm();
         cts.forEach(c=>{
           const ci=s.contacts.indexOf(c);
           if(ed===ci){h+=crmCtForm(c);return}
-          h+=`<div class="contact"><span class="nm">${esc(c.name||"(sans nom)")}</span>`;
+          h+=`<div class="contact"><button class="star ${c.main?"on":""}" onclick="event.stopPropagation();crmCtMain('${s.id}',${ci})" title="Contact principal" aria-pressed="${c.main?"true":"false"}">★</button><span class="nm">${esc(c.name||"(sans nom)")}${c.role?`<span class="rl">${esc(c.role)}</span>`:""}</span>`;
           if(c.email)h+=`<a href="mailto:${esc(c.email)}" onclick="event.stopPropagation()">${CRM_ICO.mail}${esc(c.email)}</a>`;
           if(c.phone)h+=`<a href="tel:${esc((c.phone||"").replace(/\s/g,""))}" onclick="event.stopPropagation()">${CRM_ICO.phone}${esc(c.phone)}</a>`;
           h+=`<span class="grow"></span><button class="xdel" onclick="event.stopPropagation();crmCtEdOpen('${s.id}',${ci})" title="Modifier le contact">${CRM_ICO.edit}</button>`;
@@ -1985,7 +2020,7 @@ function rCRM(){
   h+=`</div>`;
   return h}
 // ▼ crmResync (bouton: déclenche une sync interactive — popup Google si token absent/expiré)
-function crmResync(){gcSyncMsg="Synchronisation…";gcSyncErr=false;render();gcSyncContacts({interactive:true}).then(r=>{if(r&&r.ok){gcSyncErr=false;gcSyncMsg=`✓ ${r.attached} contact${r.attached!==1?"s":""} rattaché${r.attached!==1?"s":""}`+(r.unmatched?` · ${r.unmatched} entreprise${r.unmatched!==1?"s":""} à rattacher`:"");}else{gcSyncErr=true;gcSyncMsg="✗ "+gcReason(r)}render()})}
+function crmResync(){gcSyncMsg="Synchronisation…";gcSyncErr=false;render();gcSyncContacts({interactive:true}).then(r=>{if(r&&r.ok){gcSyncErr=false;gcSyncMsg=`✓ ${r.attached} contact${r.attached!==1?"s":""} rattaché${r.attached!==1?"s":""}`+(r.unmatched?` · ${r.unmatched} entreprise${r.unmatched!==1?"s":""} à rattacher`:"")+(r.pays?` · ${r.pays} pays pré-rempli${r.pays!==1?"s":""}`:"");}else{gcSyncErr=true;gcSyncMsg="✗ "+gcReason(r)}render()})}
 function gcReason(r){if(!r)return "erreur";const x=(r.reason||"")+"";if(x.indexOf("403")>=0)return "accès refusé — scope contacts non autorisé côté Google ?";if(x.indexOf("401")>=0||x.indexOf("token")>=0||x.indexOf("expired")>=0)return "session Google expirée, réessaie";if(x.indexOf("auth")>=0)return "connexion Google annulée";if(x==="busy")return "sync déjà en cours";if(x==="no-token")return "réessaie pour autoriser l'accès";return "erreur ("+x+")"}
 function crmAdd(){const q=S.crmQ.trim();if(!q)return;if(S.crmView==="sup")crmAddSup(q);else crmAddProd(q);S.crmQ="";render()}
 function crmAddProd(name){if(!S.crm.products.includes(name)){S.crm.products.push(name);save();S.crmQ="";render()}}
