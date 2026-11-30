@@ -963,7 +963,7 @@ body.td-tpopen #td-fab{display:none!important}
 .td .tp-hd .ibtn{width:44px;height:44px;color:var(--text)}
 .td .tp-hd .ibtn.star.on{color:var(--star)}
 .td .tp-body{flex:1;overflow:auto;padding:8px 20px 24px}
-.td .tp-list{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 0}
+.td .tp-list{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 0;text-align:left}
 .td .tpage textarea{display:block;width:100%;border:0;background:none;resize:none;outline:none;padding:0;font:inherit;color:inherit;overflow:hidden}
 .td .tpage .tp-title{font-size:24px;font-weight:700;line-height:1.25;margin:8px 0 14px}
 .td .tp-line{display:flex;align-items:center;gap:14px;min-height:52px;padding:6px 0;position:relative;cursor:pointer}
@@ -3584,7 +3584,7 @@ function catLists(cur) {
   const open = ls.reduce((n, l) => n + Object.values(D.tasks).filter(t => t.listId === l.id && !t.done && !inToday(t)).length, 0);
   return { ls, open };
 }
-const catName = s => !s ? 'Sans nom' : s === s.toUpperCase() && s !== s.toLowerCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s;
+const catName = s => s || 'Sans nom';   // nom saisi tel quel : un nom tout en majuscules (OPP25-000063-FR SIR) le reste (demande de Romain, 30 nov. 2026)
 const catLabel = c => (c.num ? c.num + ' ' : '') + catName(c.title);   // à l'écran, une catégorie (cats) s'appelle « projet » et une liste (lists) « liste » (déc. 2026)
 /* entête de l'onglet Projet : « Catégorie ▾ » (openCatMenu), nombre de tâches à faire, menu ⋮ de la catégorie */
 function catHead() {
@@ -3700,7 +3700,7 @@ function taskPage(id) {
       <button class="ibtn star ${st ? 'on' : ''}" data-act="task-today" data-id="${t.id}" aria-pressed="${st}" aria-label="${st ? 'Retirer d’aujourd’hui' : 'Faire aujourd’hui'}">${IC.star}</button>
       <button class="ibtn" data-act="task-menu" data-id="${t.id}" aria-label="Options de la tâche">${IC.more}</button></header>
     <div class="tp-body">
-      <button class="tp-list" data-act="tp-list" data-id="${t.id}">${esc(l ? listLabel(l) : 'Sans projet')}${IC.down}</button>
+      <button class="tp-list" data-act="tp-list" data-id="${t.id}"><span>${l && l.id !== 'inbox' && D.cats[listCat(l)] ? `<span class="pj">${esc(catLabel(D.cats[listCat(l)]))}</span> · ` : ''}${esc(l ? listLabel(l) : 'Sans projet')}</span>${IC.down}</button>
       <textarea class="ed-title tp-title" rows="1" data-sedit="task-title" data-id="${t.id}" placeholder="Saisir un titre" aria-label="Titre">${esc(t.title)}</textarea>
       <div class="tp-line top"><span class="tp-ic">${IC.lines}</span><textarea class="ed-note tp-note" rows="1" data-sedit="task-note" data-id="${t.id}" placeholder="Ajouter des détails" aria-label="Détails">${esc(t.note)}</textarea></div>
       ${dl}${when}${extra}${sub}
