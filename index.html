@@ -516,8 +516,6 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 .c2wrap .resync:hover{background:var(--deep-blue-50)}
 .c2wrap .resync svg{width:15px;height:15px}
 .c2wrap .list{flex:1;overflow:auto;padding:22px 32px}
-.c2wrap .synmsg{font-size:11px;font-weight:600;color:var(--text-muted);margin:0 0 10px;padding:0 8px}
-.c2wrap .synmsg.err{color:var(--coral-600)}
 .c2wrap .count{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);margin:0 0 10px;padding:0 8px}
 .c2wrap .createrow{display:flex;align-items:center;gap:8px;padding:12px 14px;border:1.5px dashed var(--deep-blue-200);border-radius:12px;color:var(--ekopak-deep-blue);font-size:13px;font-weight:600;cursor:pointer;margin-bottom:12px}
 .c2wrap .createrow:hover{background:var(--deep-blue-50)}
@@ -670,6 +668,11 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 .c2wrap .cf .row{display:flex;gap:10px;justify-content:flex-end}
 .c2wrap .cf .del{height:36px;padding:0 16px;border:none;border-radius:9px;background:var(--ekopak-coral);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}
 .c2wrap .cf .no{height:36px;padding:0 14px;border:none;background:none;color:var(--text-muted);font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+.c2wrap .cf .ok{height:36px;padding:0 16px;border:none;border-radius:9px;background:var(--ekopak-deep-blue);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.c2wrap .cf.imp{width:520px}
+.c2wrap .cf .impb{max-height:60vh;overflow:auto;margin-bottom:4px}
+.c2wrap .cf .impb p{margin:0 0 12px}
+.c2wrap .cf .impb b{color:var(--text-strong)}
 /* Bibliothèque de prix — modal (thème clair Ekopak) */
 .pl-overlay{position:fixed;inset:0;background:rgba(26,40,83,.32);z-index:200;display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto;backdrop-filter:blur(2px);font-family:'Montserrat','Nunito',sans-serif}
 .pl-modal{background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:16px;padding:20px 22px 18px;width:100%;max-width:580px;color:var(--text-body);box-shadow:var(--shadow-lg)}
@@ -1281,15 +1284,11 @@ let syncEl=null;
 
 function doLogin(){
   document.getElementById('login-msg').innerHTML='<div class="login-loading">Connexion…</div>';
-  const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   const provider=new firebase.auth.GoogleAuthProvider();
-  // Scope Contacts sur desktop seulement : la sync CRM est un usage desktop, et ce scope
-  // sensible ajoute 2 écrans de consentement au flux mobile sans rien apporter.
-  if(!isMobile)provider.addScope(GC_SCOPE);
   // Popup et non redirect, y compris sur mobile : le redirect a besoin du stockage de
   // totolist-mhuur2.firebaseapp.com depuis mhuur.github.io, que les navigateurs mobiles
   // bloquent (cookies tiers) — getRedirectResult revient vide et la connexion boucle.
-  auth.signInWithPopup(provider).then(r=>{gcCaptureCred(r);gcSyncContacts().then(x=>{if(x&&x.ok)render()})}).catch(e=>{
+  auth.signInWithPopup(provider).catch(e=>{
     const code=(e&&e.code)||"";
     if(code==="auth/popup-closed-by-user"||code==="auth/cancelled-popup-request"){document.getElementById('login-msg').innerHTML='';return}
     if(code==="auth/popup-blocked"||code==="auth/operation-not-supported-in-this-environment"){auth.signInWithRedirect(provider);return}
@@ -1308,14 +1307,14 @@ auth.onAuthStateChanged(async user=>{
     await loadFromCloud();
     migrateData();
     render();
-    if(gcLoadToken())gcSyncContacts().then(r=>{if(r&&r.ok)render()});
+    try{localStorage.removeItem("gc-tok")}catch(e){} /* jeton de l'ancienne sync Google Contacts, retirée le 1er déc. 2026 */
   }else{
     if(window.__demoMode) return;
     document.getElementById('login-screen').style.display='flex';
     document.getElementById('app').style.display='none';
   }
 });
-auth.getRedirectResult().then(r=>{if(r&&r.user)gcCaptureCred(r)}).catch(e=>{
+auth.getRedirectResult().catch(e=>{
   const el=document.getElementById('login-msg');
   if(el)el.innerHTML=`<div class="login-err">${esc((e&&e.message)||"Échec de la connexion")}</div>`;
 });
@@ -1862,35 +1861,44 @@ const ORG_STOP=new Set(["sa","sas","sasu","sarl","eurl","sci","sprl","scop","gmb
 function normOrg(s){return (s||"").toString().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).filter(w=>w&&!ORG_STOP.has(w)).join(" ")}
 // ▼ crmMatchOrg (supplier dont le nom normalisé == org Google, via alias mémorisé ou match direct; null sinon)
 function crmMatchOrg(org){const n=normOrg(org);if(!n)return null;const a=S.crm.contactAlias&&S.crm.contactAlias[n];if(a){const byId=S.crm.suppliers.find(s=>s.id===a);if(byId)return byId}return S.crm.suppliers.find(s=>normOrg(s.name)===n)||null}
-// ▼ Google Contacts sync (People API, scope contacts.readonly) — voir étape 2
-const GC_SCOPE="https://www.googleapis.com/auth/contacts.readonly";
-let gcToken=null,gcTokenExp=0,gcSyncing=false,gcLastSync=null,gcSyncMsg="",gcSyncErr=false;
-function gcLoadToken(){try{const r=JSON.parse(localStorage.getItem("gc-tok")||"null");if(r&&r.t&&r.exp>Date.now()+60000){gcToken=r.t;gcTokenExp=r.exp;return true}}catch(e){}return false}
-function gcStoreToken(t,ttlSec){gcToken=t;gcTokenExp=Date.now()+(ttlSec||3300)*1000;try{localStorage.setItem("gc-tok",JSON.stringify({t:gcToken,exp:gcTokenExp}))}catch(e){}}
-function gcClearToken(){gcToken=null;gcTokenExp=0;try{localStorage.removeItem("gc-tok")}catch(e){}}
-function gcCaptureCred(result){try{const c=result&&result.credential;if(c&&c.accessToken)gcStoreToken(c.accessToken,3300)}catch(e){}}
-// re-auth pour obtenir un token Google frais — DOIT être appelé depuis un geste user (clic), sinon popup bloquée
-async function gcReauth(){const provider=new firebase.auth.GoogleAuthProvider();provider.addScope(GC_SCOPE);const result=await auth.signInWithPopup(provider);gcCaptureCred(result);if(!gcToken)throw new Error("no-token")}
-// récupère toutes les connexions (pagination People API)
-async function gcFetchConnections(){let base="https://people.googleapis.com/v1/people/me/connections?personFields=names,emailAddresses,phoneNumbers,organizations,addresses&pageSize=1000&sortOrder=FIRST_NAME_ASCENDING";const out=[];let page="";do{const r=await fetch(base+(page?("&pageToken="+page):""),{headers:{Authorization:"Bearer "+gcToken}});if(r.status===401){gcClearToken();throw new Error("token-expired")}if(!r.ok)throw new Error("people-api-"+r.status);const d=await r.json();(d.connections||[]).forEach(c=>out.push(c));page=d.nextPageToken||""}while(page);return out}
-// mappe une personne Google -> {name,email,phone,org,gId} ; null si aucune organisation
-function gcMapPerson(c){const org=(c.organizations&&c.organizations[0]&&(c.organizations[0].name||"").trim())||"";if(!org)return null;const name=(c.names&&c.names[0]&&c.names[0].displayName)||"";const email=(c.emailAddresses&&c.emailAddresses[0]&&c.emailAddresses[0].value)||"";const phone=(c.phoneNumbers&&c.phoneNumbers[0]&&(c.phoneNumbers[0].canonicalForm||c.phoneNumbers[0].value))||"";const ad=(c.addresses&&c.addresses[0])||{};return {name,email,phone,org,gId:c.resourceName||"",cc:(ad.countryCode||"").trim(),ctry:(ad.country||"").trim()}}
-// sync coeur : reconstruit les contacts importés (src 'g') sur les fiches, garde les manuels, collecte les orgs non matchées
-async function gcSyncContacts(opts){opts=opts||{};if(gcSyncing)return {ok:false,reason:"busy"};if(!gcToken&&!gcLoadToken()){if(opts.interactive){try{await gcReauth()}catch(e){return {ok:false,reason:"auth-"+(e.message||"fail")}}}else return {ok:false,reason:"no-token"}}
-  gcSyncing=true;let people;
-  try{people=await gcFetchConnections()}
-  catch(e){if(e.message==="token-expired"&&opts.interactive){try{await gcReauth();people=await gcFetchConnections()}catch(e2){gcSyncing=false;return {ok:false,reason:e2.message}}}else{gcSyncing=false;return {ok:false,reason:e.message}}}
-  const res=gcRemap(people);gcLastSync=Date.now();gcSyncing=false;save();
-  return {ok:true,attached:res.attached,withOrg:res.withOrg,total:people.length,unmatched:res.unmatched,pays:res.pays}}
-// reconstruit contacts importés (src 'g') + S.crm.contactPending depuis une liste People; honore contactAlias/contactIgnore
-function gcRemap(people){people=people||[];
-  S.crm.suppliers.forEach(s=>{s.contacts=(s.contacts||[]).filter(c=>c.src!=="g")});
-  // Après le strip des 'g', tout contact restant avec un gId est un contact réattribué manuellement (src 'm') : on ne réimporte pas son entrée Google, où que soit le fournisseur d'origine.
-  const manualG=new Set();S.crm.suppliers.forEach(s=>(s.contacts||[]).forEach(c=>{if(c.gId)manualG.add(c.gId)}));
-  const pend={};let attached=0,withOrg=0;
-  people.forEach(p=>{const m=gcMapPerson(p);if(!m)return;if(m.gId&&(manualG.has(m.gId)||(S.crm.contactHide&&S.crm.contactHide[m.gId]))){if(manualG.has(m.gId))attached++;return}withOrg++;const ct={name:m.name,email:m.email,phone:m.phone,gId:m.gId,src:"g"};if(m.cc)ct.cc=m.cc;if(m.ctry)ct.ctry=m.ctry;const sup=crmMatchOrg(m.org);if(sup){if(!Array.isArray(sup.contacts))sup.contacts=[];sup.contacts.push(ct);attached++;return}const k=normOrg(m.org)||m.org;if(S.crm.contactIgnore&&S.crm.contactIgnore[k])return;(pend[k]=pend[k]||{org:m.org,key:k,contacts:[]}).contacts.push(ct)});
-  S.crm.contactPending=Object.values(pend).sort((a,b)=>b.contacts.length-a.contacts.length);
-  return {attached,withOrg,unmatched:S.crm.contactPending.length,pays:crmGuessPays()}}
+// ▼ crmImp* — import CSV de l'onglet Fournisseurs (1er déc. 2026, demande de Romain). Remplace la sync Google Contacts (People API), retirée le même jour : MyTodo ne lit plus le carnet Google. Deux fichiers reconnus par leur ligne d'en-têtes : export MyTodo (« ; », colonne Fournisseur) = fournisseurs et produits, colonnes de contact ignorées ; Google CSV (« , », colonne Organization Name) = contacts, rattachés par crmMatchOrg, sinon rangés dans S.crm.contactPending. L'import ajoute et remplit les champs vides, n'écrase ni ne supprime rien — sauf un contact src 'g' (venu de Google, jamais modifié ici), remis à jour depuis le fichier. Un contact se reconnaît par son e-mail, à défaut par son nom. Un contact supprimé ici est mémorisé dans S.crm.contactHide["e:"+email] et ne revient pas. L'aperçu (crmImpRead) lance crmImpRun sur une copie de S.crm, la validation (crmImpOk) sur S.crm : un seul code.
+let crmImp=null; // {name, kind:'sup'|'gc', rows, rep} — aperçu d'import ouvert (transient)
+function crmCsvParse(t,sep){const L=[];let l=[],v="",q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}else if(c==='"')q=true;else if(c===sep){l.push(v);v=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;l.push(v);L.push(l);l=[];v=""}else v+=c}if(v||l.length){l.push(v);L.push(l)}return L.filter(r=>r.some(x=>x.trim()))}
+function crmImpPick(){const inp=document.createElement("input");inp.type="file";inp.accept=".csv";inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>crmImpRead(f.name,String(r.result));r.readAsText(f)};inp.click()}
+function crmImpRead(name,text){text=text.replace(/^﻿/,"");const h=text.split(/\r?\n/)[0]||"",kind=/(^|;)"?Fournisseur"?(;|$)/.test(h)?"sup":/(^|,)"?Organization Name"?(,|$)/.test(h)?"gc":"";if(!kind)return toast("Fichier non reconnu : ni export MyTodo, ni Google CSV");const L=crmCsvParse(text,kind==="sup"?";":","),H=L[0].map(x=>x.trim()),rows=L.slice(1).map(r=>{const o={};H.forEach((k,i)=>{o[k]=(r[i]||"").trim()});return o});const keep=S.crm;let rep;S.crm=JSON.parse(JSON.stringify(keep));try{rep=crmImpRun(kind,rows)}finally{S.crm=keep}crmImp={name,kind,rows,rep};render()}
+function crmImpRun(kind,rows){crmEnsureContacts();return kind==="sup"?crmImpSup(rows):crmImpGc(rows)}
+// contacts en attente dont l'entreprise correspond maintenant à un fournisseur
+function crmImpAttach(){let n=0;S.crm.contactPending=S.crm.contactPending.filter(p=>{const s=crmMatchOrg(p.org);if(!s)return true;p.contacts.forEach(c=>{if(c.email&&s.contacts.some(x=>(x.email||"").toLowerCase()===c.email.toLowerCase()))return;s.contacts.push(c);n++});return false});return n}
+function crmImpSup(rows){const rep={newSup:[],newProd:[],addProd:[],fill:[],bad:[],att:0},fresh=new Set();crmIsoInit();
+  const prod=n=>{let p=S.crm.products.find(x=>crmNorm(x)===crmNorm(n));if(!p){p=n;S.crm.products.push(p);rep.newProd.push(p)}return p};
+  rows.forEach(r=>{const nm=r["Fournisseur"]||"",ps=(r["Produits"]||"").split("|").map(x=>x.trim()).filter(Boolean).map(prod);if(!nm)return;
+    let s=crmMatchOrg(nm);if(!s){s={id:gid(),name:nm,products:[],contacts:[]};S.crm.suppliers.push(s);fresh.add(s.id);rep.newSup.push(nm)}
+    const add=ps.filter((p,i)=>!s.products.includes(p)&&ps.indexOf(p)===i),f=[];add.forEach(p=>s.products.push(p));
+    (r["Pays"]||"").split(",").map(x=>x.trim()).filter(Boolean).forEach(p=>{const k=_crmNm[crmNorm(p)];if(!k){const m=nm+" : pays « "+p+" » hors liste";if(!rep.bad.includes(m))rep.bad.push(m);return}const a=crmPs(s);if(!a.includes(k)){a.push(k);s.countries=a;delete s.country;delete s.countryOff;f.push("pays "+k)}});
+    [["Adresse","address"],["Site web","web"],["Note","note"]].forEach(([c,k])=>{if(r[c]&&!s[k]){s[k]=r[c];f.push(c.toLowerCase())}});
+    if(!fresh.has(s.id)){if(add.length)rep.addProd.push(s.name+" : "+add.join(", "));if(f.length)rep.fill.push(s.name+" : "+f.join(", "))}});
+  rep.att=crmImpAttach();return rep}
+function crmImpGc(rows){const rep={newCt:[],upd:[],pend:[],same:0,noOrg:0,hid:0,ign:0,pays:0},v=x=>(x||"").split(":::")[0].trim(),pd=S.crm.contactPending;
+  rows.forEach(r=>{const org=v(r["Organization Name"]);if(!org){rep.noOrg++;return}
+    let name=[r["First Name"],r["Middle Name"],r["Last Name"]].filter(Boolean).join(" ").trim();const m=name.match(/^(.*\S)\s*\(([^)]*)\)$/);if(m&&normOrg(m[2])===normOrg(org))name=m[1];
+    const d={name,email:v(r["E-mail 1 - Value"]),phone:v(r["Phone 1 - Value"])||v(r["Phone 2 - Value"]),role:v(r["Organization Title"]),ctry:v(r["Address 1 - Country"])},le=d.email.toLowerCase();
+    if(!d.name&&!d.email&&!d.phone)return;
+    if(le&&S.crm.contactHide["e:"+le]){rep.hid++;return}
+    const sup=crmMatchOrg(org),lists=S.crm.suppliers.map(s=>s.contacts).concat(pd.map(p=>p.contacts)),byN=c=>!c.email&&!!d.name&&crmNorm(c.name)===crmNorm(d.name);
+    let ex=null;if(le)lists.some(l=>(ex=l.find(c=>(c.email||"").toLowerCase()===le)||null));if(!ex)(le?(sup?[sup.contacts]:[]):lists).some(l=>(ex=l.find(byN)||null));
+    if(ex){let ch=0;["name","email","phone","role","ctry"].forEach(k=>{if(d[k]&&ex[k]!==d[k]&&(!ex[k]||ex.src==="g")){ex[k]=d[k];ch++}});if(ch)rep.upd.push(d.name||d.email);else rep.same++;return}
+    const ct={name:d.name,email:d.email,phone:d.phone,src:"g"};if(d.role)ct.role=d.role;if(d.ctry)ct.ctry=d.ctry;
+    if(sup){sup.contacts.push(ct);rep.newCt.push((d.name||d.email)+" — "+sup.name);return}
+    const k=normOrg(org)||org;if(S.crm.contactIgnore[k]){rep.ign++;return}
+    let p=pd.find(x=>x.key===k);if(!p){p={org,key:k,contacts:[]};pd.push(p)}p.contacts.push(ct);rep.pend.push((d.name||d.email)+" — "+org)});
+  pd.sort((a,b)=>b.contacts.length-a.contacts.length);rep.pays=crmGuessPays();return rep}
+function crmImpCancel(){crmImp=null;render()}
+function crmImpOk(){const c=crmImp;crmImp=null;if(!c)return;crmImpRun(c.kind,c.rows);save();render();toast("Import terminé")}
+function crmImpModal(){const r=crmImp.rep,pl=(n,a,b)=>n+" "+(n>1?b:a),sec=(a,one,many)=>a.length?`<p><b>${pl(a.length,one,many)}</b><br>${a.slice(0,10).map(esc).join("<br>")}${a.length>10?"<br>… et "+(a.length-10)+" de plus":""}</p>`:"",cnt=(n,one,many)=>n?`<p>${pl(n,one,many)}</p>`:"";
+  let b,n;
+  if(crmImp.kind==="sup"){n=r.newSup.length+r.newProd.length+r.addProd.length+r.fill.length+r.att;b=sec(r.newSup,"fournisseur créé","fournisseurs créés")+sec(r.newProd,"produit créé","produits créés")+sec(r.addProd,"fournisseur reçoit des produits","fournisseurs reçoivent des produits")+sec(r.fill,"fiche complétée","fiches complétées")+cnt(r.att,"contact en attente rattaché","contacts en attente rattachés")+sec(r.bad,"valeur refusée","valeurs refusées")}
+  else{n=r.newCt.length+r.upd.length+r.pend.length+r.pays;b=sec(r.newCt,"contact créé","contacts créés")+sec(r.upd,"contact mis à jour","contacts mis à jour")+sec(r.pend,"contact à rattacher (entreprise absente du CRM)","contacts à rattacher (entreprises absentes du CRM)")+cnt(r.pays,"pays pré-rempli","pays pré-remplis")+cnt(r.same,"contact déjà à jour","contacts déjà à jour")+cnt(r.noOrg,"contact sans entreprise, ignoré","contacts sans entreprise, ignorés")+cnt(r.hid,"contact supprimé auparavant dans MyTodo, ignoré","contacts supprimés auparavant dans MyTodo, ignorés")+cnt(r.ign,"contact d'une entreprise ignorée","contacts d'entreprises ignorées")}
+  return `<div class="cf-back" onclick="crmImpCancel()"><div class="cf imp" onclick="event.stopPropagation()"><h3>${n?"Importer":"Rien à importer depuis"} « ${esc(crmImp.name)} »${n?" ?":""}</h3><div class="impb">${b||"<p>Tout le contenu du fichier est déjà dans le CRM.</p>"}</div><div class="row"><button class="no" onclick="crmImpCancel()">${n?"Annuler":"Fermer"}</button>${n?`<button class="ok" onclick="crmImpOk()">Importer</button>`:""}</div></div></div>`}
 // résolution d'une org « à rattacher » : créer / lier / ignorer (rattachement instantané depuis les contacts déjà en pending)
 function gcAttachPending(key,s){const p=(S.crm.contactPending||[]).find(x=>x.key===key);if(p){if(!Array.isArray(s.contacts))s.contacts=[];p.contacts.forEach(c=>s.contacts.push(Object.assign({},c)))}S.crm.contactAlias[key]=s.id;S.crm.contactPending=(S.crm.contactPending||[]).filter(x=>x.key!==key);save();render()}
 function gcResolveCreate(key,org){org=(org||"").trim();if(!org)return;let s=S.crm.suppliers.find(x=>normOrg(x.name)===normOrg(org));if(!s){s={id:gid(),name:org,products:[],contacts:[]};S.crm.suppliers.push(s)}gcAttachPending(key,s)}
@@ -1901,7 +1909,6 @@ function gcLinkOpen(i){const wid="acw-gcl-"+i,w=document.getElementById(wid);if(
 function initCRM(){if(S.crm.products&&S.crm.products.length)return;S.crm.products=CRM_SEED.p.slice();S.crm.suppliers=CRM_SEED.s.map(s=>({id:gid(),name:s.n,products:s.p.slice()}));S.crm.preferred={}}
 const CRM_ICO={
   search:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>`,
-  resync:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>`,
   trash:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>`,
   x:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
   mail:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>`,
@@ -1910,6 +1917,7 @@ const CRM_ICO={
   info:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4"/></svg>`,
   users:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>`,
   box:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>`,
+  ul:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></svg>`,
   dl:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>`,
   pin:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`,
   ext:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>`,
@@ -1920,14 +1928,14 @@ function crmAskDelSup(id){const s=S.crm.suppliers.find(x=>x.id===id);crmDelC={ki
 function crmAskDelProd(name){crmDelC={kind:'prod',name,label:name};render()}
 function crmDelCancel(){crmDelC=null;render()}
 function crmDelOk(){const c=crmDelC;crmDelC=null;if(!c)return;if(c.kind==='sup')crmDelSup(c.id);else crmDelProd(c.name)}
-// ▼ crmCt* — réattribution / suppression des contacts d'un fournisseur (ajout et modification manuels : crmCtEd*, plus bas). Pas de sync retour vers Google Contacts. Un contact déplacé ou modifié passe src:'m' en gardant son gId (gcRemap saute les gId déjà présents en manuel, quel que soit le fournisseur) ; un contact Google supprimé est mémorisé dans S.crm.contactHide pour ne pas revenir à la resync.
+// ▼ crmCt* — réattribution / suppression des contacts d'un fournisseur (ajout et modification manuels : crmCtEd*, plus bas). Aucun échange avec Google Contacts. Un contact venu de Google (src:'g') déplacé ou modifié passe src:'m' : l'import d'un Google CSV (crmImpGc) ne remplit alors plus que ses champs vides ; un contact supprimé est mémorisé dans S.crm.contactHide (gId de l'ancienne sync, "e:"+e-mail) pour ne pas revenir à l'import suivant.
 let crmCtMv=null; // {sid, idx} — combobox « Attribuer à… » ouverte sur ce contact (transient)
 function crmCtMvOpen(sid,idx){crmCtMv={sid,idx};render();requestAnimationFrame(()=>{const inp=document.querySelector('#acw-ctmv input');if(inp){inp.focus();crmCtMvFilter('')}})}
 function crmCtMvCancel(){if(!crmCtMv)return;crmCtMv=null;render()}
 function crmCtMvFilter(rawQ){if(!crmCtMv)return;const list=document.querySelector('#acw-ctmv .ac-list');if(!list)return;const q=(rawQ||'').toLowerCase().trim();let html='';S.crm.suppliers.filter(s=>s.id!==crmCtMv.sid&&(!q||s.name.toLowerCase().includes(q))).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,12).forEach(s=>{html+=`<div class="ac-item" onmousedown="crmCtMvTo('${s.id}')">${esc(s.name)}</div>`});list.innerHTML=html||'<div class="ac-item" style="color:#334155">Aucun fournisseur</div>';const w=document.getElementById('acw-ctmv');if(w)w.classList.add('open')}
 function crmCtMvTo(targetId){if(!crmCtMv)return;const src=S.crm.suppliers.find(x=>x.id===crmCtMv.sid),tgt=S.crm.suppliers.find(x=>x.id===targetId);const c=src?(src.contacts||[])[crmCtMv.idx]:null;crmCtMv=null;if(!src||!tgt||!c)return render();if(c.src==='g')c.src='m';crmCtEd=null;src.contacts.splice(src.contacts.indexOf(c),1);if(!Array.isArray(tgt.contacts))tgt.contacts=[];tgt.contacts.push(c);save();render();toast('Contact attribué à « '+tgt.name+' »')}
-function crmCtDel(sid,idx){const s=S.crm.suppliers.find(x=>x.id===sid);if(!s)return;const c=(s.contacts||[])[idx];if(!c)return;if(c.gId){if(!S.crm.contactHide)S.crm.contactHide={};S.crm.contactHide[c.gId]=true}s.contacts.splice(idx,1);if(crmCtMv&&crmCtMv.sid===sid)crmCtMv=null;crmCtEd=null;save();render()}
-// ▼ crmCtEd* — ajout (idx -1) et modification d'un contact à la main (demande de Romain du 30 nov. 2026). Un contact Google modifié passe src:'m' en gardant son gId : gcRemap ne le réimporte plus, la resync n'écrase donc pas la modification.
+function crmCtDel(sid,idx){const s=S.crm.suppliers.find(x=>x.id===sid);if(!s)return;const c=(s.contacts||[])[idx];if(!c)return;if(!S.crm.contactHide)S.crm.contactHide={};if(c.gId)S.crm.contactHide[c.gId]=true;if(c.email)S.crm.contactHide["e:"+c.email.toLowerCase()]=true;s.contacts.splice(idx,1);if(crmCtMv&&crmCtMv.sid===sid)crmCtMv=null;crmCtEd=null;save();render()}
+// ▼ crmCtEd* — ajout (idx -1) et modification d'un contact à la main (demande de Romain du 30 nov. 2026). Un contact Google modifié passe src:'m' : l'import d'un Google CSV (crmImpGc) n'écrase donc pas la modification.
 let crmCtEd=null; // {sid, idx} — formulaire de contact ouvert (transient)
 function crmCtEdOpen(sid,idx){crmCtEd={sid,idx};crmCtMv=null;S.ex['crm_s_'+sid]=true;render();requestAnimationFrame(()=>{const i=document.getElementById('ctf-n');if(i)i.focus()})}
 function crmCtEdCancel(){if(!crmCtEd)return;crmCtEd=null;render()}
@@ -1983,11 +1991,11 @@ let _crmIso=null,_crmNm=null; // code ISO -> pays de CRM_PAYS ; nom normalisé (
 function crmIsoInit(){if(_crmIso)return;_crmIso=Object.assign({},CRM_ISO_ALIAS);_crmNm={};CRM_PAYS.forEach(p=>{_crmNm[crmNorm(p)]=p});let fr,en;try{fr=new Intl.DisplayNames(["fr"],{type:"region",fallback:"none"});en=new Intl.DisplayNames(["en"],{type:"region",fallback:"none"})}catch(e){return}const A="ABCDEFGHIJKLMNOPQRSTUVWXYZ";for(const a of A)for(const b of A){const k=a+b;let n,m;try{n=fr.of(k);m=en.of(k)}catch(e){continue}if(!n)continue;const p=_crmIso[k]||_crmNm[crmNorm(n)];if(!p)continue;_crmIso[k]=p;_crmNm[crmNorm(n)]=p;if(m)_crmNm[crmNorm(m)]=p}}
 function crmPaysOf(c){crmIsoInit();const k=(c.cc||"").toUpperCase();if(_crmIso[k])return _crmIso[k];if(c.ctry&&_crmNm[crmNorm(c.ctry)])return _crmNm[crmNorm(c.ctry)];const d=(c.phone||"").replace(/[^\d+]/g,"").replace(/^00/,"+");if(d[0]!=="+")return "";const iso=CRM_DIAL[d.slice(1,3)]||CRM_DIAL[d.slice(1,4)];return iso&&_crmIso[iso]||""}
 function crmGuessPays(){let n=0;S.crm.suppliers.forEach(s=>{if(crmPs(s).length||s.countryOff)return;const t={};let best="";(s.contacts||[]).forEach(c=>{const p=crmPaysOf(c);if(!p)return;t[p]=(t[p]||0)+1;if(!best||t[p]>t[best])best=p});if(best){s.countries=[best];delete s.country;n++}});return n}
-// ▼ crmSupList / crmCsv / crmExport — liste des fournisseurs affichés (filtre pays + recherche) et son export CSV (séparateur « ; », BOM UTF-8 pour Excel ; une ligne par contact, une seule si le fournisseur n'a pas de contact)
+// ▼ crmSupList / crmCsv / crmExport — liste des fournisseurs affichés (filtre pays + recherche) et son export CSV (séparateur « ; », BOM UTF-8 pour Excel ; une ligne par contact, une seule si le fournisseur n'a pas de contact ; produits séparés par « | » ; sans filtre, une dernière ligne sans fournisseur porte les produits qu'aucun fournisseur ne propose — format relu par crmImp*)
 function crmCtHit(s,q){return !!q&&(s.contacts||[]).some(c=>((c.name||"")+" "+(c.role||"")+" "+(c.email||"")+" "+(c.phone||"")).toLowerCase().includes(q))}
 function crmCtSort(s){return (s.contacts||[]).slice().sort((a,b)=>(b.main?1:0)-(a.main?1:0)||(a.name||"").localeCompare(b.name||""))}
 function crmSupList(){const q=S.crmQ.toLowerCase().trim();return S.crm.suppliers.filter(s=>crmGeoOk(s)&&(!q||s.name.toLowerCase().includes(q)||(crmPs(s).join(" ")+" "+(s.address||"")).toLowerCase().includes(q)||crmCtHit(s,q))).sort((a,b)=>a.name.localeCompare(b.name))}
-function crmCsv(){const cell=v=>{v=v==null?"":String(v);return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const rows=[["Fournisseur","Pays","Continent","Adresse","Site web","Note","Produits","Contact","Fonction","E-mail","Téléphone","Principal"]];crmSupList().forEach(s=>{const b=[s.name,crmPs(s).join(", "),crmConts(s).join(", "),s.address||"",s.web||"",s.note||"",s.products.slice().sort((a,b)=>a.localeCompare(b)).join(", ")];const cts=crmCtSort(s);if(!cts.length)rows.push(b.concat(["","","","",""]));cts.forEach(c=>rows.push(b.concat([c.name||"",c.role||"",c.email||"",c.phone||"",c.main?"oui":""])))});return rows.map(r=>r.map(cell).join(";")).join("\r\n")}
+function crmCsv(){const cell=v=>{v=v==null?"":String(v);return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const rows=[["Fournisseur","Pays","Continent","Adresse","Site web","Note","Produits","Contact","Fonction","E-mail","Téléphone","Principal"]];crmSupList().forEach(s=>{const b=[s.name,crmPs(s).join(", "),crmConts(s).join(", "),s.address||"",s.web||"",s.note||"",s.products.slice().sort((a,b)=>a.localeCompare(b)).join(" | ")];const cts=crmCtSort(s);if(!cts.length)rows.push(b.concat(["","","","",""]));cts.forEach(c=>rows.push(b.concat([c.name||"",c.role||"",c.email||"",c.phone||"",c.main?"oui":""])))});const lone=S.crmQ.trim()||S.crmCont||S.crmPays?[]:S.crm.products.filter(p=>!S.crm.suppliers.some(s=>s.products.includes(p))).sort((a,b)=>a.localeCompare(b));if(lone.length)rows.push(["","","","","","",lone.join(" | "),"","","","",""]);return rows.map(r=>r.map(cell).join(";")).join("\r\n")}
 function crmExport(){const n=crmSupList().length;if(!n)return toast("Aucun fournisseur à exporter");const d=new Date(),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+crmCsv()],{type:"text/csv;charset=utf-8"}));a.download="fournisseurs-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(n+" fournisseur"+(n>1?"s":"")+" exporté"+(n>1?"s":""))}
 function rCRM(){
   const isSup=S.crmView==="sup";
@@ -2002,9 +2010,8 @@ function rCRM(){
   h+=`<div class="grow"></div>`;
   h+=`<div class="seg"><button class="${isSup?"on":""}" onclick="S.crmView='sup';S.crmQ='';render()">Fournisseurs</button><button class="${!isSup?"on":""}" onclick="S.crmView='prod';S.crmQ='';render()">Produits</button></div>`;
   if(isSup)h+=`<button class="resync exp" onclick="crmExport()" title="Exporter la liste affichée au format CSV">${CRM_ICO.dl}Exporter</button>`;
-  h+=`<button class="resync" id="crm-resync" onclick="crmResync()" title="Synchroniser mes contacts Google">${CRM_ICO.resync}Resync contacts</button></div>`;
+  h+=`<button class="resync exp" id="crm-import" onclick="crmImpPick()" title="Importer un CSV : export MyTodo (fournisseurs, produits) ou Google CSV (contacts)">${CRM_ICO.ul}Importer</button></div>`;
   h+=`<div class="list">`;
-  if(gcSyncMsg)h+=`<div class="synmsg ${gcSyncErr?"err":""}">${esc(gcSyncMsg)}</div>`;
   h+=crmGeoBar();
   if(isSup){
     let sups=crmSupList();
@@ -2099,6 +2106,7 @@ function rCRM(){
     });
   }
   h+=`</div>`;
+  if(crmImp)h+=crmImpModal();
   if(crmDelC){
     const what=crmDelC.kind==='sup'?'le fournisseur':'le produit';
     const txt='« '+esc(crmDelC.label)+' »'+(crmDelC.kind==='sup'?' — ses produits resteront dans la bibliothèque.':' — il sera retiré de tous les fournisseurs.');
@@ -2106,9 +2114,6 @@ function rCRM(){
   }
   h+=`</div>`;
   return h}
-// ▼ crmResync (bouton: déclenche une sync interactive — popup Google si token absent/expiré)
-function crmResync(){gcSyncMsg="Synchronisation…";gcSyncErr=false;render();gcSyncContacts({interactive:true}).then(r=>{if(r&&r.ok){gcSyncErr=false;gcSyncMsg=`✓ ${r.attached} contact${r.attached!==1?"s":""} rattaché${r.attached!==1?"s":""}`+(r.unmatched?` · ${r.unmatched} entreprise${r.unmatched!==1?"s":""} à rattacher`:"")+(r.pays?` · ${r.pays} pays pré-rempli${r.pays!==1?"s":""}`:"");}else{gcSyncErr=true;gcSyncMsg="✗ "+gcReason(r)}render()})}
-function gcReason(r){if(!r)return "erreur";const x=(r.reason||"")+"";if(x.indexOf("403")>=0)return "accès refusé — scope contacts non autorisé côté Google ?";if(x.indexOf("401")>=0||x.indexOf("token")>=0||x.indexOf("expired")>=0)return "session Google expirée, réessaie";if(x.indexOf("auth")>=0)return "connexion Google annulée";if(x==="busy")return "sync déjà en cours";if(x==="no-token")return "réessaie pour autoriser l'accès";return "erreur ("+x+")"}
 function crmAdd(){const q=S.crmQ.trim();if(!q)return;if(S.crmView==="sup")crmAddSup(q);else crmAddProd(q);S.crmQ="";render()}
 function crmAddProd(name){if(!S.crm.products.includes(name)){S.crm.products.push(name);save();S.crmQ="";render()}}
 function crmDelProd(name){S.crm.products=S.crm.products.filter(p=>p!==name);S.crm.suppliers.forEach(s=>{s.products=s.products.filter(p=>p!==name)});save();render()}
