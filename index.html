@@ -1170,7 +1170,6 @@ body.td-tpopen #td-fab{display:none!important}
 .td .ptd .sec-h svg{width:15px;height:15px;fill:currentColor}
 .td .ptd .card{border-color:#cfe6f7}
 .td .ptd .trow[data-depth="1"],.td .ptd .row[data-depth="1"]{padding-left:46px}
-.td .lcard .away{margin:0;padding:10px 16px 4px;font-size:12.5px;color:var(--muted)}
 @media(hover:hover){.td .row:not(.tedit):hover{background:color-mix(in srgb,var(--surface2) 45%,var(--surface))}}
 /* Barre latérale : marque et date, catégories sous l'onglet Projet (visibles seulement en barre large, 1024 px et plus) */
 .sb-head{display:contents}
@@ -3935,13 +3934,12 @@ function listCards(ls) {
     tops.forEach(t => { rows += taskRow(t, 0); tasksOf(l.id, t.id).filter(c => !c.done && !inToday(c)).forEach(c => { rows += taskRow(c, 1); }); });
     const all = Object.values(D.tasks).filter(t => t.listId === l.id);
     const doneAll = all.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-    const open = V.doneOpen[l.id], away = rows ? 0 : all.filter(t => inToday(t)).length;   // liste vidée par Aujourd'hui : le dire (projToday)
+    const open = V.doneOpen[l.id];
     return `<section class="lcol c${many ? ' srow" data-sid="' + l.id : ''}" data-list="${l.id}">
       <div class="sec-h lhead"><span class="lname">${esc(l.title)}</span><span class="n">${doneAll.length}/${all.length}</span><button class="ibtn" data-act="list-menu" data-id="${l.id}" aria-label="Options de la liste">${IC.more}</button></div>
       <div class="card lcard" data-list="${l.id}">
       <label class="add byfab"><span class="plus">${IC.plus}</span><input data-add="task" data-list="${l.id}" placeholder="Ajouter une tâche" enterkeyhint="done" autocomplete="off"></label>
       <div class="rows" data-list="${l.id}">${rows}</div>
-      ${away ? `<p class="away">${away > 1 ? 'Ses tâches sont' : 'Sa tâche est'} dans « Aujourd’hui ».</p>` : ''}
       ${doneAll.length ? `<button class="fold ${open ? 'open' : ''}" data-act="done-fold" data-id="${l.id}">${IC.chev} Terminées (${doneAll.length})</button>` : ''}
       ${open ? doneAll.map(t => taskRow(t, 0, true)).join('') : ''}
     </div></section>`;
