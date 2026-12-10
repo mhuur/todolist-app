@@ -1147,6 +1147,30 @@ body.td-tpopen #td-fab{display:none!important}
 .td .lgrid{column-width:300px;column-gap:24px;padding-top:14px}   /* colonnes : chaque projet sous le précédent, sans trou de rangée */
 .td .lgrid>.lcol,.td .lgrid>.newl,.td .lgrid>.drag-ph,.td .lgrid>.card{break-inside:avoid;margin:0 0 14px}
 .td .lgrid>.newl{min-height:56px}
+/* Statut d'un projet : couleur de la pastille (--g), claire sur la barre latérale, foncée sur la page « Tous les projets » */
+.g-afaire{--g:#81d0f5}.g-encours{--g:#b9dc6e}.g-standby{--g:#f2b26b}.g-clos{--g:#9aa3b8}
+.td .g-afaire{--g:#2f8fd0}.td .g-encours{--g:#6f9a1f}.td .g-standby{--g:#d9822b}.td .g-clos{--g:#7a849a}
+/* Page « Tous les projets » (viewAll) : une colonne par statut, cartes glissables d'une colonne à l'autre */
+.td .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding-top:14px}
+.td .pcol{display:flex;flex-direction:column;gap:8px;min-height:200px;padding:12px;border-radius:var(--r);background:var(--surface-sunken)}
+.td .pcol h2{display:flex;align-items:center;gap:8px;margin:0;padding:2px 4px 4px;font-size:13px;font-weight:800;color:var(--text)}
+.td .pcol h2 i{width:9px;height:9px;border-radius:50%;background:var(--g);flex:none}
+.td .pcol h2 .n{margin-left:auto;font-size:12px;font-weight:700;color:var(--muted)}
+.td .pcol .sbox{flex:1;display:flex;flex-direction:column;gap:8px;min-height:60px}
+.td .pcard{display:flex;align-items:flex-start;gap:10px;width:100%;padding:12px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-xs);color:var(--text);cursor:grab}
+.td .pcard:hover{border-color:var(--deep-blue-200)}
+.td .pcard>svg{width:14px;height:14px;flex:none;margin-top:2px;color:var(--border-default)}
+.td .pcard .pt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.td .pcard b{font-size:13.5px;font-weight:700;overflow-wrap:anywhere}
+.td .pcard small{font-size:12px;font-weight:600;color:var(--muted)}
+.td .board .drag-ph{margin:0;border-radius:12px;background:rgba(15,63,147,.08)}
+/* Page d'un projet : ses tâches qui sont dans Aujourd'hui, en tête (projToday) */
+.td .ptd{padding-top:14px}
+.td .ptd .sec-h{color:var(--star)}
+.td .ptd .sec-h svg{width:15px;height:15px;fill:currentColor}
+.td .ptd .card{border-color:#cfe6f7}
+.td .ptd .trow[data-depth="1"],.td .ptd .row[data-depth="1"]{padding-left:46px}
+.td .lcard .away{margin:0;padding:10px 16px 4px;font-size:12.5px;color:var(--muted)}
 @media(hover:hover){.td .row:not(.tedit):hover{background:color-mix(in srgb,var(--surface2) 45%,var(--surface))}}
 /* Barre latérale : marque et date, catégories sous l'onglet Projet (visibles seulement en barre large, 1024 px et plus) */
 .sb-head{display:contents}
@@ -1170,11 +1194,17 @@ body.td-tpopen #td-fab{display:none!important}
   .ncat .nl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .ncat .nn{flex:none;font-size:11px;font-weight:700;color:rgba(255,255,255,.42)}
   .ncat.on .nn{color:#81d0f5}
-  .ngrp{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;text-align:left;margin-top:6px;padding:5px 12px;border-radius:10px;font:800 11px 'Montserrat','Nunito',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.4);cursor:pointer}
-  .ngrp:hover{color:#dbe4f4}
-  .ngrp svg{width:12px;height:12px;flex:none;transition:transform .15s}
-  .ngrp.op svg{transform:rotate(90deg)}
-  .ngrp .nn{margin-left:auto;font-weight:700;letter-spacing:0}
+  .ncats{padding:4px 0 8px 10px}
+  .nhd{display:flex;align-items:center;gap:8px;padding:6px 12px 3px;font:800 13px 'Montserrat','Nunito',sans-serif;color:var(--g)}
+  .ncats .sbox+.nhd{margin-top:8px}
+  .nhd i,.nall i{width:8px;height:8px;border-radius:50%;background:var(--g);flex:none}
+  .nall{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:none;text-align:left;font:700 12.5px 'Montserrat','Nunito',sans-serif;color:rgba(255,255,255,.78);cursor:pointer}
+  .nall:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nall.on{background:rgba(129,208,245,.16);border-color:transparent;color:#81d0f5}
+  .nall .nl{flex:1;min-width:0}
+  .nall .nc{display:flex;align-items:center;gap:5px;color:rgba(255,255,255,.6)}
+  .nall .nc i{width:7px;height:7px}
+  .nall svg{width:14px;height:14px;flex:none}
   .avatar-wrap{align-self:flex-start;margin-left:6px}
   .main{margin-left:248px}
   .td .hd-sub{display:none}
@@ -1260,6 +1290,8 @@ body.td-tpopen #td-fab{display:none!important}
   .td .today.has-side{display:block}
   .td .lgrid{column-width:auto;padding-top:0}
   .td .lgrid>.lcol,.td .lgrid>.newl,.td .lgrid>.card{margin:18px 0 0}
+  .td .board{grid-template-columns:minmax(0,1fr);gap:12px;padding-top:6px}
+  .td .pcol{min-height:0}
   .td input,.td textarea,.td select,.td-menu input{font-size:16px!important}
   .td .byfab:not(.open){display:none!important}
   #td-fab{display:flex;position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;width:52px;height:52px;border-radius:16px;background:var(--ekopak-deep-blue);color:#fff;box-shadow:var(--shadow-brand);align-items:center;justify-content:center;border:0;cursor:pointer}
@@ -3562,11 +3594,14 @@ const IC = {
   user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
   prog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
   move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
+  grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
+  starf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6-4.3-4.2 6-.9z"/></svg>',
+  board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="9.75" y="4" width="4.5" height="11" rx="1.2"/><rect x="16" y="4" width="4.5" height="7" rx="1.2"/></svg>',
 };
 
 /* ───────────── État ───────────── */
 const D = new Proxy({}, { get: (_, k) => S.td[k] });          // D.tasks, D.lists, D.cats : toujours le S.td courant (remplacé à chaque chargement cloud)
-const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, wheel: null };   // état de vue, non persisté, sauf la catégorie choisie
+const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, wheel: null, all: false };   // état de vue, non persisté, sauf la catégorie choisie ; all : page « Tous les projets » à la place du projet
 try { V.cat = localStorage.getItem('mytodo-cat') || ''; } catch (e) {}
 const tab = () => S.tab === 'tasks' ? 'tasks' : 'today';
 const M = () => document.getElementById('td-root');
@@ -3669,7 +3704,8 @@ function render(cascade) {
   flushEdit();                                             // une saisie en attente est enregistrée avant que son champ disparaisse
   if (V.edit && !D.tasks[V.edit]) V.edit = null;          // tâche supprimée (autre appareil) pendant son édition
   const tb = tab(), isCat = tb === 'tasks';
-  const view = () => `<header class="hdr${isCat ? ' cat' : ''}"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title c">${isCat ? catHead() : 'Aujourd’hui'}</h1></div></header>` + (tb === 'today' ? viewToday() : viewTasks());
+  const all = isCat && V.all;
+  const view = () => `<header class="hdr${isCat ? ' cat' : ''}"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title c">${all ? 'Tous les projets' : isCat ? catHead() : 'Aujourd’hui'}</h1></div></header>` + (tb === 'today' ? viewToday() : all ? viewAll() : viewTasks());
   INL = wide();                                            // ordinateur : la tâche ouverte s'édite sur place, dans sa ligne (taskInline)
   let html = view();
   // ordinateur : la ligne de la tâche ouverte n'est plus à l'écran (datée d'aujourd'hui depuis l'onglet Projet, terminées repliées) : l'édition se referme
@@ -3834,21 +3870,20 @@ function placeTask(id, refId, after) {
 /* catégorie choisie par le bouton « Nom ▾ » (menu openCatMenu : recherche, récentes, toutes) ; sur ordinateur, aussi
    dans la barre latérale (navCats). Les projets de la catégorie suivent, en colonnes sur ordinateur (.lgrid). */
 function catLists(cur) {
-  const ls = listsSorted().filter(l => listCat(l) === cur);
-  const open = ls.reduce((n, l) => n + Object.values(D.tasks).filter(t => t.listId === l.id && !t.done && !inToday(t)).length, 0);
-  return { ls, open };
+  return { ls: listsSorted().filter(l => listCat(l) === cur) };
 }
 const catName = s => s || 'Sans nom';   // nom saisi tel quel : un nom tout en majuscules (OPP25-000063-FR SIR) le reste (demande de Romain, 30 nov. 2026)
 const catLabel = c => (c.num ? c.num + ' ' : '') + catName(c.title);   // à l'écran, une catégorie (cats) s'appelle « projet » et une liste (lists) « liste » (déc. 2026)
-/* entête de l'onglet Projet : « Catégorie ▾ » (openCatMenu), nombre de tâches à faire, menu ⋮ de la catégorie */
+/* entête de l'onglet Projet : « Catégorie ▾ » (openCatMenu), nombre de tâches à faire (celles d'Aujourd'hui comprises,
+   affichées en tête par projToday), menu ⋮ de la catégorie */
 function catHead() {
-  const cur = curCat(), c = D.cats[cur], { open } = catLists(cur);
+  const cur = curCat(), c = D.cats[cur], open = openCount(cur);
   return `<button class="ctitle" data-act="cat-choose" aria-haspopup="menu" aria-label="Changer de projet"><span>${c ? (c.num ? `<b class="lnum">${esc(c.num)}</b>` : '') + esc(catName(c.title)) : 'Mes projets'}</span>${IC.down}</button>
     <span class="cn">${open} à faire</span>${c ? `<button class="ibtn" data-act="cat-menu" data-id="${cur}" aria-label="Options du projet">${IC.more}</button>` : ''}`;
 }
 function viewTasks() {
-  const { ls } = catLists(curCat());
-  return `<div class="lgrid sbox" data-kind="lists">${ls.length ? listCards(ls) : '<div class="card c"><div class="empty">Aucune liste dans ce projet.</div></div>'}
+  const cur = curCat(), { ls } = catLists(cur);
+  return `${projToday(cur)}<div class="lgrid sbox" data-kind="lists">${ls.length ? listCards(ls) : '<div class="card c"><div class="empty">Aucune liste dans ce projet.</div></div>'}
     <button class="newl c" data-act="list-new">${IC.plus} Nouvelle liste</button></div>
     <p class="hint c">Glissez une tâche pour la déplacer (appui long au doigt), le nom d’une liste pour changer son rang. Glissez une tâche vers la droite pour en faire une sous-tâche.</p>`;
 }
@@ -3860,20 +3895,37 @@ const CAT_GRP = [['afaire', 'À faire'], ['encours', 'En cours'], ['standby', 'S
 const catOff = c => !!c && (c.state === 'standby' || c.state === 'clos');
 const catGrp = c => CAT_GRP.some(([g]) => g !== 'afaire' && g === c.state) ? c.state : 'afaire';
 const taskOff = t => { const l = D.lists[t.listId]; return catOff(l && D.cats[l.catId]); };
-function catFolds() { try { return JSON.parse(localStorage.getItem('mytodo-cat-fold')) || {}; } catch (e) { return {}; } }   // groupes ouverts, propres à l'appareil
-/* catégories de la barre latérale (ordinateur), rangées par statut : « À faire » en tête, puis les groupes En cours, Stand by
-   et Clos, repliés par défaut (un groupe replié montre quand même le projet affiché). Réordonnables par appui long ou glisser */
+const catsBy = () => { const by = {}; CAT_GRP.forEach(([g]) => { by[g] = []; }); catsSorted().forEach(c => by[catGrp(c)].push(c)); return by; };
+/* barre latérale (ordinateur), variante C choisie par Romain le 10 déc. 2026 sur le canevas Claude Design : seulement les projets
+   vivants, sous les titres « À faire » et « En cours » (pastille de couleur, sans repli), chacun avec son nombre de tâches ouvertes ;
+   Stand by et Clos n'y sont plus, le bouton « Tous les projets » (viewAll) donne leur nombre. Réordonnables par appui long ou glisser */
 function navCats() {
   if (!S.td) return '';
-  const cur = S.tab === 'tasks' ? curCat() : '', op = catFolds(), by = {};
-  catsSorted().forEach(c => { (by[catGrp(c)] = by[catGrp(c)] || []).push(c); });
+  const all = S.tab === 'tasks' && V.all, cur = S.tab === 'tasks' && !all ? curCat() : '', by = catsBy();
   const row = x => `<button class="srow ncat ${x.id === cur ? 'on' : ''}" data-sid="${x.id}" data-act="cat-pick" data-v="${x.id}"><span class="nl">${esc(catLabel(x))}</span>${openCount(x.id) ? `<span class="nn">${openCount(x.id)}</span>` : ''}</button>`;
-  const box = cs => cs.length ? `<div class="sbox" data-kind="cats">${cs.map(row).join('')}</div>` : '';
-  return `<div class="ncats">${CAT_GRP.map(([g, lab]) => {
-    const cs = by[g] || []; if (g === 'afaire') return box(cs);
-    if (!cs.length) return '';
-    return `<button class="ngrp ${op[g] ? 'op' : ''}" data-act="cat-fold" data-v="${g}" aria-expanded="${!!op[g]}">${IC.chev}${lab}<span class="nn">${cs.length}</span></button>${box(op[g] ? cs : cs.filter(c => c.id === cur))}`;
-  }).join('')}<button class="ncat new" data-act="cat-new">+ Projet</button></div>`;
+  const grp = (g, lab) => by[g].length ? `<div class="nhd g-${g}"><i></i>${lab}</div><div class="sbox" data-kind="cats">${by[g].map(row).join('')}</div>` : '';
+  const off = CAT_GRP.filter(([g]) => g === 'standby' || g === 'clos').map(([g, lab]) => by[g].length ? `<span class="nc g-${g}" title="${lab}" aria-label="${by[g].length} ${lab}"><i></i>${by[g].length}</span>` : '').join('');
+  return `<div class="ncats">${grp('afaire', 'À faire')}${grp('encours', 'En cours')}<button class="ncat new" data-act="cat-new">+ Projet</button><button class="nall ${all ? 'on' : ''}" data-act="cat-all"><span class="nl">Tous les projets</span>${off}${IC.chev}</button></div>`;
+}
+// ▼ Page « Tous les projets » (variante C, 10 déc. 2026)
+/* une colonne par statut ; glisser une carte dans une autre colonne change le statut du projet (sortEnd, type board).
+   Toucher une carte ouvre le projet */
+function viewAll() {
+  const by = catsBy();
+  const card = c => { const n = openCount(c.id); return `<button class="srow pcard" data-sid="${c.id}" data-act="cat-pick" data-v="${c.id}">${IC.grip}<span class="pt"><b>${esc(catLabel(c))}</b><small>${n ? n + ' tâche' + (n > 1 ? 's' : '') + ' à faire' : 'Aucune tâche'}</small></span></button>`; };
+  return `<div class="board">${CAT_GRP.map(([g, lab]) => `<section class="pcol c g-${g}"><h2><i></i>${lab}<span class="n">${by[g].length}</span></h2><div class="sbox" data-kind="board" data-g="${g}">${by[g].map(card).join('')}</div></section>`).join('')}</div>
+    <p class="hint c">Glissez un projet d’une colonne à l’autre pour changer son statut (appui long au doigt). La barre latérale ne montre que « À faire » et « En cours ». Les tâches des projets en stand by ou clos ne viennent pas dans Aujourd’hui.</p>`;
+}
+// ▼ Tâches du projet qui sont dans Aujourd'hui (option 1, 10 déc. 2026)
+/* en tête de la page d'un projet : ses tâches d'Aujourd'hui (étoile, date passée, relance arrivée), dans l'ordre d'Aujourd'hui,
+   avec le nom de leur liste ; une tâche principale y vient avec ses sous-tâches ouvertes. Elles ont quitté leur liste (listCards) */
+function projToday(cur) {
+  const ts = tasksToday().filter(t => { const l = D.lists[t.listId]; return l && listCat(l) === cur; }), ids = new Set(ts.map(t => t.id));
+  const tops = ts.filter(t => !(t.parentId && ids.has(t.parentId))).map((t, n) => ({ t, n }))
+    .sort((a, b) => (a.t.tord ?? -Infinity) - (b.t.tord ?? -Infinity) || a.n - b.n).map(x => x.t);
+  if (!tops.length) return '';
+  const rows = tops.map(t => taskRow(t, 0, false, 'ptoday') + (t.parentId ? '' : tasksOf(t.listId, t.id).filter(c => !c.done).map(c => taskRow(c, 1, false, 'ptoday')).join(''))).join('');
+  return `<section class="ptd c"><div class="sec-h">${IC.starf}Aujourd’hui<span class="n">${tops.length}</span></div><div class="card">${rows}</div></section>`;
 }
 function listCards(ls) {
   const many = ls.length > 1;                                      // projets réordonnables par leur entête (sbox lists)
@@ -3883,12 +3935,13 @@ function listCards(ls) {
     tops.forEach(t => { rows += taskRow(t, 0); tasksOf(l.id, t.id).filter(c => !c.done && !inToday(c)).forEach(c => { rows += taskRow(c, 1); }); });
     const all = Object.values(D.tasks).filter(t => t.listId === l.id);
     const doneAll = all.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-    const open = V.doneOpen[l.id];
+    const open = V.doneOpen[l.id], away = rows ? 0 : all.filter(t => inToday(t)).length;   // liste vidée par Aujourd'hui : le dire (projToday)
     return `<section class="lcol c${many ? ' srow" data-sid="' + l.id : ''}" data-list="${l.id}">
       <div class="sec-h lhead"><span class="lname">${esc(l.title)}</span><span class="n">${doneAll.length}/${all.length}</span><button class="ibtn" data-act="list-menu" data-id="${l.id}" aria-label="Options de la liste">${IC.more}</button></div>
       <div class="card lcard" data-list="${l.id}">
       <label class="add byfab"><span class="plus">${IC.plus}</span><input data-add="task" data-list="${l.id}" placeholder="Ajouter une tâche" enterkeyhint="done" autocomplete="off"></label>
       <div class="rows" data-list="${l.id}">${rows}</div>
+      ${away ? `<p class="away">${away > 1 ? 'Ses tâches sont' : 'Sa tâche est'} dans « Aujourd’hui », plus haut.</p>` : ''}
       ${doneAll.length ? `<button class="fold ${open ? 'open' : ''}" data-act="done-fold" data-id="${l.id}">${IC.chev} Terminées (${doneAll.length})</button>` : ''}
       ${open ? doneAll.map(t => taskRow(t, 0, true)).join('') : ''}
     </div></section>`;
@@ -3902,12 +3955,13 @@ function taskRow(t, depth, inDone, ctx = 'tasks', inBlk = false) {
     inl = INL && V.edit === t.id, ed = inl || (!inDone && V.edit === t.id), wt = isWait(t, k), rl = isRel(t, k), l = D.lists[t.listId];
   const meta = [];
   if (ctx === 'today' && !depth && l && l.id !== 'inbox') { const c = D.cats[listCat(l)]; meta.push((c ? `<span class="pj">${esc(catLabel(c))}</span> · ` : '') + esc(listLabel(l))); }
+  else if (ctx === 'ptoday' && !depth && l) meta.push('Liste ' + esc(listLabel(l)));   // page d'un projet, bloc Aujourd'hui (projToday)
   if (rl) meta.push('<span class="due late">à relancer</span>');
   else if (wt) meta.push('en attente' + (t.wait !== FOREVER ? ', relance ' + dueLabel(t.wait).toLowerCase() : ''));
   if (t.prog && !t.done) meta.push('<span class="prg">en cours</span>');
   if (t.due && !on) meta.push(`<span class="due ${!t.done && t.due < k ? 'late' : ''}">${dueLabel(t.due)}${t.time ? ' ' + esc(t.time) : ''}</span>`);
   else if (on && t.time) meta.push(`<span class="due">${esc(t.time)}</span>`);
-  if (ctx === 'today' && t.parentId && !depth && D.tasks[t.parentId]) meta.push(`sous « ${esc(D.tasks[t.parentId].title)} »`);
+  if ((ctx === 'today' || ctx === 'ptoday') && t.parentId && !depth && D.tasks[t.parentId]) meta.push(`sous « ${esc(D.tasks[t.parentId].title)} »`);
   if (t.who) meta.push(`<span class="who">${esc(t.who)}</span>`);
   if (t.note) meta.push(esc(t.note.split('\n')[0]));
   if (t.deadline) meta.push(`<span class="due dl ${!t.done && t.deadline < k ? 'late' : ''}">${IC.target}${dueLabel(t.deadline)}</span>`);
@@ -4089,7 +4143,7 @@ function openCatMenu(btn) {
   const grp = CAT_GRP.map(([g, lab]) => { const gs = cs.filter(c => catGrp(c) === g); return gs.length ? `<div class="ms">${lab}</div>${gs.map(item).join('')}` : ''; }).join('');   // rangés par statut
   const m = openMenu(btn, `${many ? `<label class="mfind">${IC.find}<input data-cfind placeholder="Chercher un projet" aria-label="Chercher un projet" autocomplete="off"></label>` : ''}
     ${rec.length ? `<div class="ms">Récentes</div>${rec.map(item).join('')}` : ''}
-    ${grp}<hr><button data-act="cat-new">${IC.plus}Nouveau projet</button>`, true);
+    ${grp}<hr><button data-act="cat-all">${IC.board}Tous les projets</button><button data-act="cat-new">${IC.plus}Nouveau projet</button>`, true);
   m.classList.add('cmenu');
 }
 function recentCats() { try { return JSON.parse(localStorage.getItem('mytodo-cat-recent')) || []; } catch (e) { return []; } }
@@ -4298,17 +4352,12 @@ document.addEventListener('click', async e => {
     case 'list-menu': openSheet('list', { id }); break;
     case 'list-new': openSheet('list', {}); setTimeout(() => sheetRoot().querySelector('input')?.focus(), 50); break;
     case 'list-save': closeSheet(); break;                    // la fermeture crée ou modifie le projet ou la catégorie (commitList, commitCat)
-    case 'fab': { const was = fabWas; fabWas = false; if (was) fabClose(); else if (tab() === 'tasks') fabMenu(a); else fabAdd(); break; }   // second toucher : annule
+    case 'fab': { const was = fabWas; fabWas = false; if (was) fabClose(); else if (tab() === 'tasks' && V.all) { openSheet('cat', {}); setTimeout(() => sheetRoot().querySelector('input')?.focus(), 50); } else if (tab() === 'tasks') fabMenu(a); else fabAdd(); break; }   // second toucher : annule ; page « Tous les projets » : nouveau projet
     case 'fab-list': closeMenu(); fabAdd(a.dataset.v); break;
-    case 'cat-pick':
-      closeMenu(); pickCat(a.dataset.v); scrollTo(0, 0);
+    case 'cat-pick': case 'cat-all':                           // un projet, ou la page « Tous les projets » (viewAll)
+      closeMenu(); V.all = act === 'cat-all'; if (!V.all) pickCat(a.dataset.v); scrollTo(0, 0);
       if (S.tab !== 'tasks') window.sT('tasks'); else render(false);   // depuis la barre latérale, quel que soit l'écran
       break;
-    case 'cat-fold': {                                         // groupe de statut de la barre latérale : ouvert / replié
-      const op = catFolds(); op[a.dataset.v] = !op[a.dataset.v];
-      try { localStorage.setItem('mytodo-cat-fold', JSON.stringify(op)); } catch (e) {}
-      const nc = $('.sidebar .ncats'); if (nc) nc.outerHTML = navCats(); break;
-    }
     case 'cat-new': closeMenu(); openSheet('cat', {}); setTimeout(() => sheetRoot().querySelector('input')?.focus(), 50); break;
     case 'cat-menu': openSheet('cat', { id }); break;
     case 'cat-del': {                                          // les projets de la catégorie passent dans la première des autres
@@ -4646,6 +4695,7 @@ function sortLift() {
   s.h = r.height; s.w = r.width; s.offY = Math.min(Math.max(s.y0 - r.top, 0), r.height); s.offX = s.x0 - r.left; s.left = r.left;
   s.cols = getComputedStyle(s.box).columnWidth !== 'auto';        // projets sur ordinateur : colonnes CSS, lues de haut en bas puis de gauche à droite
   s.grid = new Set([...s.box.children].filter(el => el.classList.contains('srow')).map(el => Math.round(el.getBoundingClientRect().left))).size > 1;
+  s.board = s.box.dataset.kind === 'board';                       // page « Tous les projets » : la carte peut changer de colonne
   const clone = document.createElement('div');
   clone.className = 'td drag-clone';
   clone.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px${radius !== '0px' ? ';border-radius:' + radius : ''}`;
@@ -4680,11 +4730,16 @@ function sortMove(e) {
 function sortUpdate() {
   const s = SR; if (!s || !s.lifted) return;
   s.clone.style.top = (s.y - s.offY) + 'px';
-  if (s.grid) s.clone.style.left = (s.x - s.offX) + 'px';
+  if (s.grid || s.board) s.clone.style.left = (s.x - s.offX) + 'px';
   else if (s.task) s.clone.style.left = (s.left + Math.max(-48, Math.min(48, s.x - s.x0))) + 'px';   // retrait à venir visible
   // un projet peut dépasser l'écran : son centre resterait sous le projet visé, c'est la position du doigt qui compte
   const cy = s.row.classList.contains('lcol') ? s.y : s.y - s.offY + s.h / 2, cx = (s.grid ? s.x - s.offX : s.left) + s.w / 2;
   const yDoc = s.y + scrollY, dir = Math.sign(yDoc - (s.yDoc ?? yDoc)); s.yDoc = yDoc;   // sens du geste, défilement automatique compris
+  let jump = false;                                                // page « Tous les projets » : la colonne sous le pointeur reçoit le creux
+  if (s.board) {
+    const to = [...main.querySelectorAll('.board .sbox')].find(b => { const r = b.closest('.pcol').getBoundingClientRect(); return s.x >= r.left && s.x <= r.right && s.y >= r.top && s.y <= r.bottom; });
+    if (to && to !== s.box) { s.box = to; jump = true; }
+  }
   const rows = [...s.box.children].filter(el => el.classList.contains('srow') && !el.classList.contains('drag-src'));
   let at = rows.length;
   for (let i = 0; i < rows.length; i++) {                          // une colonne : moitié de hauteur ; grille : ordre de lecture
@@ -4694,9 +4749,9 @@ function sortUpdate() {
     if (s.cols ? (col ? top + r2.height / 2 > cy : left > s.x) : !s.grid ? top + r2.height / 2 > cy : top > cy || (cy <= top + r2.height && cx < left + r2.width / 2)) { at = i; break; }
   }
   const now = rows.filter(r => r.compareDocumentPosition(s.ph) & Node.DOCUMENT_POSITION_FOLLOWING).length;   // lignes avant le creux
-  if (at === now || (!s.grid && (at > now ? dir < 0 : dir > 0))) return;
-  const ref = rows[at] || (rows.length ? rows[rows.length - 1].nextSibling : s.ph);   // en fin : après la dernière ligne, pas après le champ d'ajout
-  if (ref !== s.ph && s.ph.nextSibling !== ref) sortFlip(s.box, () => s.box.insertBefore(s.ph, ref));
+  if (!jump && (at === now || (!s.grid && (at > now ? dir < 0 : dir > 0)))) return;
+  const ref = rows[at] || (rows.length ? rows[rows.length - 1].nextSibling : s.board ? null : s.ph);   // en fin : après la dernière ligne, pas après le champ d'ajout ; colonne vide : dedans
+  if (ref !== s.ph && (s.ph.parentNode !== s.box || s.ph.nextSibling !== ref)) sortFlip(s.box, () => s.box.insertBefore(s.ph, ref));
 }
 /* tâche au-dessus d'une ligne d'Aujourd'hui (bloc : sa tâche principale), pour le retrait */
 function todayPrev(row) {
@@ -4742,7 +4797,7 @@ function sortEnd(cancelled) {
   const dur = reduced() ? 0 : 200;
   c.style.transition = ['top', 'left', 'transform', 'box-shadow'].map(p => `${p} ${dur}ms ${EASE}`).join();
   const pr = s.ph.getBoundingClientRect();
-  c.style.top = pr.top + 'px'; if (s.grid) c.style.left = pr.left + 'px';
+  c.style.top = pr.top + 'px'; if (s.grid || s.board) c.style.left = pr.left + 'px';
   c.style.transform = 'scale(1)'; c.style.boxShadow = 'none';
   setTimeout(() => {
     c.remove();
@@ -4756,12 +4811,16 @@ function sortEnd(cancelled) {
       const all = catsSorted(), ids = new Set(rows.map(el => el.dataset.sid)), moved = rows.map(el => D.cats[el.dataset.sid]).filter(Boolean);
       all.forEach((c, i) => { if (ids.has(c.id)) all[i] = moved.shift(); });   // reprennent les rangs qu'ils occupaient, puis tout est renuméroté
       all.forEach((x, i) => { if (x && x.order !== i + 1) put('cats', { ...x, order: i + 1 }); });
+    } else if (type === 'board') {                                 // page « Tous les projets » : statut de la colonne d'arrivée,
+      const c0 = D.cats[s.row.dataset.sid], g = s.box.dataset.g;   // rangs relus colonne après colonne
+      if (c0 && catGrp(c0) !== g) { const o = { ...c0 }; if (g === 'afaire') delete o.state; else o.state = g; put('cats', o); }   // À faire : clé absente (Firestore refuse undefined)
+      [...main.querySelectorAll('.board .sbox .srow')].forEach((el, i) => { const x = D.cats[el.dataset.sid]; if (x && x.order !== i + 1) put('cats', { ...x, order: i + 1 }); });
     } else if (type === 'lists') rows.forEach((el, i) => {
       const x = D[type][el.dataset.sid];
       if (x && x.order !== i + 1) put(type, { ...x, order: i + 1 });
     });
     SR = null;
-    if (type === 'cats') { outerQueued = false; window.render(); } else rr();
+    if (type === 'cats' || type === 'board') { outerQueued = false; window.render(); } else rr();
   }, dur + 10);
 }
 
