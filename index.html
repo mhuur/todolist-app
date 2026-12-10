@@ -1165,7 +1165,7 @@ body.td-tpopen #td-fab{display:none!important}
 .td .pcard small{font-size:12px;font-weight:600;color:var(--muted)}
 .td .board .drag-ph{margin:0;border-radius:12px;background:rgba(15,63,147,.08)}
 /* Page d'un projet : ses tâches qui sont dans Aujourd'hui, en tête (projToday) */
-.td .ptd{padding-top:14px}
+.td .lgrid>.ptd{break-inside:avoid;margin:0 0 14px}   /* première colonne de la grille des listes : largeur d'une liste */
 .td .ptd .sec-h{color:var(--star)}
 .td .ptd .sec-h svg{width:15px;height:15px;fill:currentColor}
 .td .ptd .card{border-color:#cfe6f7}
@@ -1289,7 +1289,7 @@ body.td-tpopen #td-fab{display:none!important}
   .td .hd-title,.td .hdr.cat .hd-title{font-size:23px}
   .td .today.has-side{display:block}
   .td .lgrid{column-width:auto;padding-top:0}
-  .td .lgrid>.lcol,.td .lgrid>.newl,.td .lgrid>.card{margin:18px 0 0}
+  .td .lgrid>.lcol,.td .lgrid>.newl,.td .lgrid>.card,.td .lgrid>.ptd{margin:18px 0 0}
   .td .board{grid-template-columns:minmax(0,1fr);gap:12px;padding-top:6px}
   .td .pcol{min-height:0}
   .td input,.td textarea,.td select,.td-menu input{font-size:16px!important}
@@ -3883,7 +3883,7 @@ function catHead() {
 }
 function viewTasks() {
   const cur = curCat(), { ls } = catLists(cur);
-  return `${projToday(cur)}<div class="lgrid sbox" data-kind="lists">${ls.length ? listCards(ls) : '<div class="card c"><div class="empty">Aucune liste dans ce projet.</div></div>'}
+  return `<div class="lgrid sbox" data-kind="lists">${projToday(cur)}${ls.length ? listCards(ls) : '<div class="card c"><div class="empty">Aucune liste dans ce projet.</div></div>'}
     <button class="newl c" data-act="list-new">${IC.plus} Nouvelle liste</button></div>
     <p class="hint c">Glissez une tâche pour la déplacer (appui long au doigt), le nom d’une liste pour changer son rang. Glissez une tâche vers la droite pour en faire une sous-tâche.</p>`;
 }
@@ -3941,7 +3941,7 @@ function listCards(ls) {
       <div class="card lcard" data-list="${l.id}">
       <label class="add byfab"><span class="plus">${IC.plus}</span><input data-add="task" data-list="${l.id}" placeholder="Ajouter une tâche" enterkeyhint="done" autocomplete="off"></label>
       <div class="rows" data-list="${l.id}">${rows}</div>
-      ${away ? `<p class="away">${away > 1 ? 'Ses tâches sont' : 'Sa tâche est'} dans « Aujourd’hui », plus haut.</p>` : ''}
+      ${away ? `<p class="away">${away > 1 ? 'Ses tâches sont' : 'Sa tâche est'} dans « Aujourd’hui ».</p>` : ''}
       ${doneAll.length ? `<button class="fold ${open ? 'open' : ''}" data-act="done-fold" data-id="${l.id}">${IC.chev} Terminées (${doneAll.length})</button>` : ''}
       ${open ? doneAll.map(t => taskRow(t, 0, true)).join('') : ''}
     </div></section>`;
@@ -4108,9 +4108,12 @@ function openWaitMenu(btn, id) {
    si le projet en a plusieurs (une tâche créée dans Aujourd'hui arrive dans « Sans projet » : elle doit pouvoir rejoindre n'importe quel projet) */
 function openMoveMenu(btn, t, left) {
   const cid = listCat(D.lists[t.listId] || {}), cs = catsSorted().filter(c => listsSorted().some(l => listCat(l) === c.id));
-  const ordc = [...cs.filter(c => c.id === cid), ...cs.filter(c => c.id !== cid)], many = cs.length > 6;
+  const many = cs.length > 6, item = c => `<button data-act="tm-movec" data-id="${t.id}" data-v="${c.id}"><span class="chk">${c.id === cid ? IC.check : ''}</span><span class="cl">${esc(catLabel(c))}</span></button>`;
+  // projet de la tâche en tête, puis les autres par statut (En cours d'abord), et dans un statut par ordre alphabétique (demande de Romain, 10 déc. 2026)
+  const abc = (a, b) => catLabel(a).localeCompare(catLabel(b), 'fr', { sensitivity: 'base', numeric: true });
+  const grp = ['encours', 'afaire', 'standby', 'clos'].map(g => { const gs = cs.filter(c => c.id !== cid && catGrp(c) === g).sort(abc); return gs.length ? `<div class="ms">${CAT_GRP.find(x => x[0] === g)[1]}</div>${gs.map(item).join('')}` : ''; }).join('');
   const m = openMenu(btn, `${many ? `<label class="mfind">${IC.find}<input data-cfind placeholder="Chercher un projet" aria-label="Chercher un projet" autocomplete="off"></label>` : '<div class="ms">Déplacer vers</div>'}
-    ${ordc.map(c => `<button data-act="tm-movec" data-id="${t.id}" data-v="${c.id}"><span class="chk">${c.id === cid ? IC.check : ''}</span><span class="cl">${esc(catLabel(c))}</span></button>`).join('')}`, left);
+    ${cs.filter(c => c.id === cid).map(item).join('')}${grp}`, left);
   m.classList.add('cmenu');
   if (many && matchMedia('(pointer: fine)').matches) setTimeout(() => m.querySelector('input')?.focus(), 30);
 }
