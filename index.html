@@ -3853,12 +3853,12 @@ function viewTasks() {
     <p class="hint c">Glissez une tâche pour la déplacer (appui long au doigt), le nom d’une liste pour changer son rang. Glissez une tâche vers la droite pour en faire une sous-tâche.</p>`;
 }
 // ▼ Statut d'un projet (demande de Romain, 10 déc. 2026)
-/* cats[id].state : absent = actif, 'standby' ou 'clos' (choisis dans la feuille du projet). Un projet actif est « À faire »
-   s'il a au moins une tâche non terminée, sinon « En cours » (projet vivant, liste vide). Les tâches d'un projet en stand by
-   ou clos restent dans l'onglet Projet mais ne viennent plus dans Aujourd'hui (inToday) */
+/* cats[id].state, choisi à la main dans la feuille du projet (aucun calcul d'après les tâches, choix de Romain du 10 déc. 2026) :
+   absent = « À faire » (aussi les projets créés avant), 'encours' (projet vivant, liste vide), 'standby' ou 'clos'. Les tâches
+   d'un projet en stand by ou clos restent dans l'onglet Projet mais ne viennent plus dans Aujourd'hui (inToday) */
 const CAT_GRP = [['afaire', 'À faire'], ['encours', 'En cours'], ['standby', 'Stand by'], ['clos', 'Clos']];
 const catOff = c => !!c && (c.state === 'standby' || c.state === 'clos');
-const catGrp = c => catOff(c) ? c.state : openCount(c.id) ? 'afaire' : 'encours';
+const catGrp = c => CAT_GRP.some(([g]) => g !== 'afaire' && g === c.state) ? c.state : 'afaire';
 const taskOff = t => { const l = D.lists[t.listId]; return catOff(l && D.cats[l.catId]); };
 function catFolds() { try { return JSON.parse(localStorage.getItem('mytodo-cat-fold')) || {}; } catch (e) { return {}; } }   // groupes ouverts, propres à l'appareil
 /* catégories de la barre latérale (ordinateur), rangées par statut : « À faire » en tête, puis les groupes En cours, Stand by
@@ -4148,7 +4148,7 @@ function commitList(d) {
 function commitCat(d) {
   const inp = sheetRoot().querySelector('[data-sedit="cat-title"]'); if (!inp) return;
   const v = inp.value.trim(), num = (sheetRoot().querySelector('[data-sedit="cat-num"]')?.value || '').trim(); if (!v) return;
-  const state = sheetRoot().querySelector('[data-sedit="cat-state"]')?.value || '', st = c => { const o = { ...c }; if (state) o.state = state; else delete o.state; return o; };   // actif : clé absente (Firestore refuse undefined)
+  const state = sheetRoot().querySelector('[data-sedit="cat-state"]')?.value || '', st = c => { const o = { ...c }; if (state) o.state = state; else delete o.state; return o; };   // À faire : clé absente (Firestore refuse undefined)
   if (d.id) { const c = D.cats[d.id]; if (c && (c.title !== v || (c.num || '') !== num || (c.state || '') !== state)) put('cats', st({ ...c, title: v, num })); }
   else { const id = newId(); put('cats', st({ id, title: v, num, order: nextOrder(catsSorted()), createdAt: Date.now() })); pickCat(id); }
 }
@@ -4175,8 +4175,8 @@ function sheetCat(d) {
   const canDel = c && (catsSorted().length > 1 || !n);   // les projets d'une catégorie supprimée vont dans une autre
   return `<h2>${c ? 'Projet' : 'Nouveau projet'}</h2><input class="field" data-sedit="cat-title" value="${esc(c ? c.title : '')}" placeholder="Nom du projet" aria-label="Nom du projet" autocomplete="off">
   <label class="lab">Numéro (facultatif)</label><input class="field" data-sedit="cat-num" value="${esc(c ? c.num || '' : '')}" placeholder="Ex. : FR001.S250015" autocomplete="off">
-  <label class="lab">Statut</label><select class="field" data-sedit="cat-state" aria-label="Statut du projet">${[['', 'Actif'], ['standby', 'Stand by'], ['clos', 'Clos']].map(([v, lab]) => `<option value="${v}" ${(c && c.state || '') === v ? 'selected' : ''}>${lab}</option>`).join('')}</select>
-  <p class="hint">Actif : « À faire » s’il reste des tâches, sinon « En cours ». Stand by ou Clos : les tâches restent dans le projet mais ne viennent plus dans Aujourd’hui.</p>
+  <label class="lab">Statut</label><select class="field" data-sedit="cat-state" aria-label="Statut du projet">${CAT_GRP.map(([g, lab]) => { const v = g === 'afaire' ? '' : g; return `<option value="${v}" ${(c ? catGrp(c) : 'afaire') === g ? 'selected' : ''}>${lab}</option>`; }).join('')}</select>
+  <p class="hint">Stand by ou Clos : les tâches restent dans le projet mais ne viennent plus dans Aujourd’hui.</p>
   ${c ? `<p class="hint">${n ? `${n} liste${n > 1 ? 's' : ''}. ` : ''}Pour ranger une liste ici, ouvrez son menu ⋮ et choisissez le projet.${canDel ? '' : ' Seul projet : créez-en un autre pour pouvoir le supprimer.'}</p>` : ''}
   <div class="acts">${canDel ? '<button class="btn danger" data-act="cat-del">Supprimer le projet</button>' : ''}${c ? '<button class="btn" data-act="list-save">Fermer</button>' : '<button class="btn" data-act="list-save">Créer</button>'}</div>`;
 }
