@@ -1172,7 +1172,11 @@ body.td-tpopen #td-fab{display:none!important}
 .td .agv.sm{display:flex;gap:6px;align-items:center;padding:0 7px;white-space:nowrap}
 .td .agv.sm b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:1}
 .td .agv.sm small{flex:none;font-size:10px;line-height:1}
-.td .agv.done{background:var(--deep-blue-100);color:var(--muted);cursor:pointer}
+.td .agv.done{background:color-mix(in srgb,var(--sage) 14%,var(--surface));border-color:color-mix(in srgb,var(--sage) 45%,var(--surface));color:var(--muted);cursor:pointer}
+.td .agv .ok{display:inline-flex;flex:none;align-items:center;justify-content:center;width:14px;height:14px;margin-right:5px;border-radius:50%;background:var(--sage);color:#fff;vertical-align:-2px}
+.td .agv .ok svg{width:9px;height:9px}
+.td .agv.sm .ok{width:11px;height:11px;margin:0}
+.td .agv.sm .ok svg{width:7px;height:7px}
 .td .agv.done b{text-decoration:line-through}
 .td .agv:not(.done)::before,.td .agv:not(.done)::after{content:"";position:absolute;left:0;right:0;height:min(7px,25%);cursor:ns-resize}
 .td .agv::before{top:0}
@@ -3659,6 +3663,7 @@ const IC = {
   grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
   starf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6-4.3-4.2 6-.9z"/></svg>',
   cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8V6M16 2.8V6"/></svg>',
+  bin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M9 6.5V4h6v2.5M6 6.5l1 13.5h10l1-13.5M10 10.5v6M14 10.5v6"/></svg>',
   board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="9.75" y="4" width="4.5" height="11" rx="1.2"/><rect x="16" y="4" width="4.5" height="7" rx="1.2"/></svg>',
 };
 
@@ -4859,7 +4864,7 @@ function openPlan(btn, id, ag) {
     <div class="pt"><select data-pf="s" data-v="${s}" aria-label="Début">${timeOpts(0, 1425, s)}</select><span>à</span><select data-pf="e" aria-label="Fin">${endOpts(s, e)}</select></div>
     <button class="go" data-act="plan-ok">${sl ? 'Enregistrer' : 'Programmer'}</button>
     ${ag ? `<button data-act="plan-done" data-id="${id}">${IC.check}${t.done ? 'Marquer comme non terminée' : 'Marquer comme terminée'}</button>${t.done ? '' : `<button data-act="plan-edit" data-id="${id}">${IC.lines}Ouvrir la tâche</button>`}` : ''}
-    ${sl ? `<button data-act="plan-off" data-id="${id}">${IC.x}Retirer de l’agenda</button>` : ''}`, true, 'plan');
+    ${sl ? `<button data-act="plan-off" data-id="${id}">${IC.x}Retirer de l’agenda</button>` : ''}${ag ? `<hr><button data-act="task-del" data-id="${id}">${IC.bin}Supprimer la tâche</button>` : ''}`, true, 'plan');
   m.dataset.plan = id; m.setAttribute('role', 'dialog');
   if (ag && wide()) beside(m, r);                                  // depuis l'Agenda, sur ordinateur : à côté de la tâche
 }
@@ -4933,7 +4938,8 @@ function openTask(id) {
 /* tâches programmées dans une grille de 24 h, comme Google Agenda : semaine du lundi au dimanche sur ordinateur, un jour sur téléphone
    avec la semaine en bandeau. Glisser une tâche la déplace (heure, jour), glisser son bord haut ou bas change le début ou la fin, par pas
    de 15 minutes ; la toucher ouvre openPlan. Pendant le glisser, la tâche suit le pointeur au pixel près, une image à la fois (agFrame) ;
-   l'heure affichée et le cadre pointillé (.ag-gh) donnent la place arrondie, qu'elle rejoint en 160 ms au lâcher (agSettle). Une tâche terminée reste affichée, barrée, sans glisser */
+   l'heure affichée et le cadre pointillé (.ag-gh) donnent la place arrondie, qu'elle rejoint en 160 ms au lâcher (agSettle). Une tâche terminée reste affichée, en vert pâle, cochée et barrée, sans glisser, jusqu'à ce qu'on la retire ou la supprime
+   depuis son panneau */
 const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); };
 const agNow = () => { const d = new Date(); return (d.getHours() * 60 + d.getMinutes()) / 60 * AH; };
 function viewAgenda() {
@@ -4962,7 +4968,8 @@ function agDay(d) {
     ends[c] = x.e; x.c = c; max = Math.max(max, x.e); grp.push(x);
   });
   close();
-  return evs.map(({ t, s, e, c, n }) => `<div class="agv ${e - s < 45 ? 'sm' : ''} ${t.done ? 'done' : ''}" data-act="ag-open" data-id="${t.id}" style="top:${s / 60 * AH}px;height:${(e - s) / 60 * AH}px;left:${c / n * 100}%;width:calc(${100 / n}% - 4px)"><b>${esc(t.title)}</b><small>${hhmm(s)} – ${hhmm(e)}</small></div>`).join('');
+  const ok = `<span class="ok" role="img" aria-label="Terminée">${IC.check}</span>`;
+  return evs.map(({ t, s, e, c, n }) => `<div class="agv ${e - s < 45 ? 'sm' : ''} ${t.done ? 'done' : ''}" data-act="ag-open" data-id="${t.id}" style="top:${s / 60 * AH}px;height:${(e - s) / 60 * AH}px;left:${c / n * 100}%;width:calc(${100 / n}% - 4px)">${t.done && e - s < 45 ? ok : ''}<b>${t.done && e - s >= 45 ? ok : ''}${esc(t.title)}</b><small>${hhmm(s)} – ${hhmm(e)}</small></div>`).join('');
 }
 setInterval(() => { const l = document.querySelector('.ag-now'); if (l) l.style.top = agNow() + 'px'; }, 60000);
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('ag-s')) V.agY = e.target.scrollTop; }, true);
