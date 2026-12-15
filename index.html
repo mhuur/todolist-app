@@ -990,8 +990,8 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 .td .fold svg{transition:transform .2s}.td .fold.open svg{transform:rotate(90deg)}
 /* Glisser-déposer maison (pointer events, voir dragDown et sortDown) */
 .td .trow,.td .srow,.ncat{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.td .trow[data-depth="1"],.td .tblk .row[data-depth="1"]{padding-left:46px}
-.td .trow,.td .sbox[data-kind="today"] .srow{touch-action:pan-y}
+.td .trow[data-depth="1"],.td .twait .row[data-depth="1"]{padding-left:46px}
+.td .trow{touch-action:pan-y}
 .td .tmain>.card{margin-top:14px}
 .td .lcard .rows{min-height:8px}
 .drag-src{display:none!important}
@@ -1169,7 +1169,6 @@ body.td-tpopen #td-fab{display:none!important}
 .td .ptd .sec-h{color:var(--star)}
 .td .ptd .sec-h svg{width:15px;height:15px;fill:currentColor}
 .td .ptd .card{border-color:#cfe6f7}
-.td .ptd .trow[data-depth="1"],.td .ptd .row[data-depth="1"]{padding-left:46px}
 @media(hover:hover){.td .row:not(.tedit):hover{background:color-mix(in srgb,var(--surface2) 45%,var(--surface))}}
 /* Barre latérale : marque et date, catégories sous l'onglet Projet (visibles seulement en barre large, 1024 px et plus) */
 .sb-head{display:contents}
@@ -3600,7 +3599,7 @@ const IC = {
 
 /* ───────────── État ───────────── */
 const D = new Proxy({}, { get: (_, k) => S.td[k] });          // D.tasks, D.lists, D.cats : toujours le S.td courant (remplacé à chaque chargement cloud)
-const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, wheel: null, all: false };   // état de vue, non persisté, sauf la catégorie choisie ; all : page « Tous les projets » à la place du projet
+const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, wheel: null, all: false, chain: null };   // état de vue, non persisté, sauf la catégorie choisie ; all : page « Tous les projets » à la place du projet ; chain : sous-tâche en cours de saisie enchaînée (addSub)
 try { V.cat = localStorage.getItem('mytodo-cat') || ''; } catch (e) {}
 const tab = () => S.tab === 'tasks' ? 'tasks' : 'today';
 const M = () => document.getElementById('td-root');
@@ -3761,6 +3760,19 @@ function todayItems(k = dkey()) {
   its.sort((a, b) => (a.o ?? -Infinity) - (b.o ?? -Infinity) || a.n - b.n);   // sans tord (arrivée récente) : en tête
   return { its, ts, wait };
 }
+/* lignes principales d'Aujourd'hui dans l'ordre affiché (tord), tâches en attente comprises */
+function todayTops() {
+  const ts = tasksToday(), ids = new Set(ts.map(t => t.id));
+  return ts.filter(t => !(t.parentId && ids.has(t.parentId))).map((t, n) => ({ t, n }))
+    .sort((a, b) => (a.t.tord ?? -Infinity) - (b.t.tord ?? -Infinity) || a.n - b.n).map(x => x.t);
+}
+/* la tâche id prend place dans Aujourd'hui juste avant (ou après) la ligne principale refId ; tord renuméroté de 1 à n */
+function rankToday(id, refId, after) {
+  const ls = todayTops(), me = ls.findIndex(t => t.id === id); if (me < 0) return;
+  const [x] = ls.splice(me, 1), at = ls.findIndex(t => t.id === refId);
+  ls.splice(at < 0 ? me : at + (after ? 1 : 0), 0, x);
+  ls.forEach((t, i) => { if (t.tord !== i + 1) put('tasks', { ...t, tord: i + 1 }); });
+}
 /* heure choisie : la tâche prend place dans Aujourd'hui après la dernière tâche à heure plus tôt ou égale, sinon avant la
    première à heure plus tardive ; tord renuméroté de 1 à n. Ensuite le glisser reste libre. Sans autre tâche à heure : rang inchangé */
 function placeByTime(id) {
@@ -3810,13 +3822,13 @@ function viewToday() {
   const td = Object.values(D.tasks).filter(t => t.done && t.due && (t.due === k || (t.due < k && t.doneAt && dkey(new Date(t.doneAt)) === k))).length, tot = ts.filter(t => !isWait(t, k)).length + td;   // tâche en attente : hors du compte du jour
   let html = `<div class="card c sbox" data-kind="today">`;
   html += `<label class="add byfab"><span class="plus">${IC.plus}</span><input data-add="task-today" placeholder="Ajouter une tâche" enterkeyhint="done" autocomplete="off"></label>`;
-  html += its.length ? its.map(x => todayBlock(x.t)).join('')
+  html += its.length ? `<div class="rows" data-today="1">${its.map(x => todayBlock(x.t)).join('')}</div>`
     : `<div class="empty">Rien de prévu aujourd’hui. Ajoutez une tâche, ou touchez l’étoile d’une tâche dans l’onglet <button class="link" data-act="tab" data-v="tasks">Projet</button>.</div>`;
   html += '</div>';
   const sum = tot ? `<div class="sum c"><span>${td} sur ${tot}</span><div class="pbar"><b style="width:${Math.round(td / tot * 100)}%"></b></div></div>` : '';
   // panneau « En attente » : tâches du jour mises en attente (menu ⋮), de retour dans la journée à leur date de relance
   const aside = wait.length ? `<aside class="tside"><h2 class="ttl c">En attente<span class="n">${wait.length}</span></h2><div class="card c twait">${wait.map(t => todayBlock(t, true)).join('')}</div></aside>` : '';
-  return `<div class="today${aside ? ' has-side' : ''}"><div class="tmain">${sum}${html}${its.length > 1 ? '<p class="hint c">Glissez une tâche (appui long au doigt) pour changer son rang dans la journée.</p>' : ''}</div>${aside}</div>`;
+  return `<div class="today${aside ? ' has-side' : ''}"><div class="tmain">${sum}${html}${its.length > 1 ? '<p class="hint c">Glissez une tâche (appui long au doigt) pour changer son rang dans la journée, vers la droite pour en faire une sous-tâche, vers la gauche pour l’en sortir.</p>' : ''}</div>${aside}</div>`;
 }
 /* dans Aujourd'hui : tâche non terminée datée d'aujourd'hui ou en retard (étoile), ou dont la date de relance est arrivée.
    Elle quitte alors l'onglet Projet. « En attente » (wait = date de relance, FOREVER = sans date) : tant que la date n'est pas
@@ -3832,23 +3844,24 @@ function tasksToday(k = dkey()) {
       || (top(a).order ?? 0) - (top(b).order ?? 0) || top(a).id.localeCompare(top(b).id)
       || (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0) || (a.order ?? 0) - (b.order ?? 0));
 }
-/* une tâche principale arrive dans Aujourd'hui avec ses sous-tâches ouvertes, en retrait dessous : le bloc .tblk se glisse
-   d'un seul tenant ; une sous-tâche marquée seule garde sa ligne propre (« sous « parent » ») */
+/* une tâche principale arrive dans Aujourd'hui avec ses sous-tâches ouvertes, en retrait dessous ; une sous-tâche marquée
+   seule garde sa ligne propre (« sous « parent » »). Lignes .trow à plat dans .rows[data-today], glissées par dragDown */
 function todayBlock(t, aside) {   // aside : panneau « En attente », non glissable
   const kids = t.parentId ? [] : tasksOf(t.listId, t.id).filter(c => !c.done && (aside || !isWait(c)));
-  if (!kids.length) return taskRow(t, 0, false, 'today', aside);
-  return `<div class="${aside ? '' : 'srow '}tblk c" ${aside ? '' : `data-sid="${t.id}"`}>${taskRow(t, 0, false, 'today', true)}${kids.map(c => taskRow(c, 1, false, 'today', true)).join('')}</div>`;
+  return taskRow(t, 0, false, 'today', aside) + kids.map(c => taskRow(c, 1, false, 'today', aside)).join('');
 }
 /* retrait au glisser latéral : dir 1 = sous-tâche de la tâche prevId (ou de son parent), en fin de ses sous-tâches, quitte à changer
-   de liste ; dir -1 = tâche principale juste après son parent. Un seul niveau : une tâche qui a des sous-tâches ne passe pas dessous */
-function shiftTask(id, dir, prevId) {
+   de liste ; dir -1 = tâche principale juste après son parent. Un seul niveau : une tâche qui a des sous-tâches ne passe pas dessous.
+   today : geste fait dans Aujourd'hui ; la sous-tâche sortie du retrait y reste (datée du jour), sous son ancien parent */
+function shiftTask(id, dir, prevId, today) {
   const t = D.tasks[id]; if (!t) return false;
-  if (dir < 0) { if (!t.parentId || !D.tasks[t.parentId]) return false; placeTask(id, t.parentId, true); return true; }
+  if (dir < 0) { if (!t.parentId || !D.tasks[t.parentId]) return false; placeTask(id, t.parentId, true); if (today) { stayToday(id); rankToday(id, t.parentId, true); } return true; }
   const p0 = D.tasks[prevId], p = p0 && ((p0.parentId && D.tasks[p0.parentId]) || p0);
   if (!p || p.id === id || t.parentId === p.id || Object.values(D.tasks).some(c => c.parentId === id)) return false;
   put('tasks', { ...t, listId: p.listId, parentId: p.id, order: tasksOf(p.listId, p.id).reduce((m, c) => Math.max(m, c.order ?? 0), 0) + 1 });
   return true;
 }
+function stayToday(id) { const t = D.tasks[id]; if (t && !inToday(t)) put('tasks', { ...t, due: dkey(), time: null }); }
 /* la tâche id prend place juste avant (ou après) la tâche refId, dans sa liste et à son niveau ; ses sous-tâches la suivent */
 function placeTask(id, refId, after) {
   const a = D.tasks[id], r = D.tasks[refId]; if (!a || !r || id === refId) return;
@@ -3884,7 +3897,7 @@ function viewTasks() {
   const cur = curCat(), { ls } = catLists(cur);
   return `<div class="lgrid sbox" data-kind="lists">${projToday(cur)}${ls.length ? listCards(ls) : '<div class="card c"><div class="empty">Aucune liste dans ce projet.</div></div>'}
     <button class="newl c" data-act="list-new">${IC.plus} Nouvelle liste</button></div>
-    <p class="hint c">Glissez une tâche pour la déplacer (appui long au doigt), le nom d’une liste pour changer son rang. Glissez une tâche vers la droite pour en faire une sous-tâche.</p>`;
+    <p class="hint c">Glissez une tâche pour la déplacer (appui long au doigt), le nom d’une liste pour changer son rang. Glissez une tâche vers la droite pour en faire une sous-tâche, vers la gauche pour l’en sortir.</p>`;
 }
 // ▼ Statut d'un projet (demande de Romain, 10 déc. 2026)
 /* cats[id].state, choisi à la main dans la feuille du projet (aucun calcul d'après les tâches, choix de Romain du 10 déc. 2026) :
@@ -3919,12 +3932,10 @@ function viewAll() {
 /* en tête de la page d'un projet : ses tâches d'Aujourd'hui (étoile, date passée, relance arrivée), dans l'ordre d'Aujourd'hui,
    avec le nom de leur liste ; une tâche principale y vient avec ses sous-tâches ouvertes. Elles ont quitté leur liste (listCards) */
 function projToday(cur) {
-  const ts = tasksToday().filter(t => { const l = D.lists[t.listId]; return l && listCat(l) === cur; }), ids = new Set(ts.map(t => t.id));
-  const tops = ts.filter(t => !(t.parentId && ids.has(t.parentId))).map((t, n) => ({ t, n }))
-    .sort((a, b) => (a.t.tord ?? -Infinity) - (b.t.tord ?? -Infinity) || a.n - b.n).map(x => x.t);
+  const tops = todayTops().filter(t => { const l = D.lists[t.listId]; return l && listCat(l) === cur; });
   if (!tops.length) return '';
   const rows = tops.map(t => taskRow(t, 0, false, 'ptoday') + (t.parentId ? '' : tasksOf(t.listId, t.id).filter(c => !c.done).map(c => taskRow(c, 1, false, 'ptoday')).join(''))).join('');
-  return `<section class="ptd c"><div class="sec-h">${IC.starf}Aujourd’hui<span class="n">${tops.length}</span></div><div class="card">${rows}</div></section>`;
+  return `<section class="ptd c"><div class="sec-h">${IC.starf}Aujourd’hui<span class="n">${tops.length}</span></div><div class="card"><div class="rows" data-today="1">${rows}</div></div></section>`;
 }
 function listCards(ls) {
   const many = ls.length > 1;                                      // projets réordonnables par leur entête (sbox lists)
@@ -3945,10 +3956,10 @@ function listCards(ls) {
     </div></section>`;
   }).join('');
 }
-/* une ligne de tâche, la même partout (ctx : tasks = onglet Projet, glissable ; today = Aujourd'hui) : rond, titre et ligne
+/* une ligne de tâche, la même partout (ctx : tasks = liste de l'onglet Projet ; today = Aujourd'hui ; ptoday = bloc Aujourd'hui d'un projet) : rond, titre et ligne
    d'infos (projet dans Aujourd'hui, attente, en cours, date et heure, personne, détails, date limite), étoile « Aujourd'hui », menu ⋮.
    Toucher le titre ouvre l'édition (V.edit) : sur place sur ordinateur, page de la tâche sur téléphone, comme Google Tasks. */
-function taskRow(t, depth, inDone, ctx = 'tasks', inBlk = false) {
+function taskRow(t, depth, inDone, ctx = 'tasks', fixed = false) {   // fixed : ligne non glissable (panneau « En attente »)
   const k = dkey(), on = t.due === k, st = inToday(t, k),   // étoile pleine pour toute tâche d'Aujourd'hui, en retard comprise
     inl = INL && V.edit === t.id, ed = inl || (!inDone && V.edit === t.id), wt = isWait(t, k), rl = isRel(t, k), l = D.lists[t.listId];
   const meta = [];
@@ -3964,9 +3975,7 @@ function taskRow(t, depth, inDone, ctx = 'tasks', inBlk = false) {
   if (t.note) meta.push(esc(t.note.split('\n')[0]));
   if (t.deadline) meta.push(`<span class="due dl ${!t.done && t.deadline < k ? 'late' : ''}">${IC.target}${dueLabel(t.deadline)}</span>`);
   const tx = inl ? taskInline(t) : `<div class="tx" data-act="task-edit" data-id="${t.id}"><span class="tt">${esc(t.title)}</span>${meta.length ? `<small class="meta">${meta.join(' · ')}</small>` : ''}</div>`;
-  const cls = ctx === 'tasks' && !inDone ? 'trow' : ctx === 'today' && !t.done && !ed && !inBlk ? 'srow' : '';
-  const data = ctx === 'tasks' ? `data-tid="${t.id}" data-depth="${depth}"` : `data-sid="${t.id}" data-depth="${depth}"`;
-  return `<div class="row ${ctx === 'tasks' || inBlk ? '' : 'c'} ${cls} ${inl ? 'tedit tinr' : ed ? 'tsel' : ''} ${t.done ? 'done' : ''} ${wt ? 'wait' : ''} ${t.prog && !t.done && !wt ? 'prog' : ''}" ${data}>
+  return `<div class="row ${ctx === 'tasks' ? '' : 'c'} ${inDone || fixed ? '' : 'trow'} ${inl ? 'tedit tinr' : ed ? 'tsel' : ''} ${t.done ? 'done' : ''} ${wt ? 'wait' : ''} ${t.prog && !t.done && !wt ? 'prog' : ''}" data-tid="${t.id}" data-depth="${depth}">
   <button class="ck" data-act="task-toggle" data-id="${t.id}" aria-label="${t.done ? 'Rouvrir' : wt ? 'En attente, terminer' : 'Terminer'}">${wt ? IC.pause : IC.check}</button>
   ${tx}
   ${inDone ? '' : `<button class="ibtn star ${st ? 'on' : ''}" data-act="task-today" data-id="${t.id}" aria-pressed="${st}" aria-label="${st ? 'Retirer d’aujourd’hui' : 'Faire aujourd’hui'}">${IC.star}</button><button class="ibtn tmore" data-act="task-menu" data-id="${t.id}" aria-label="Options de la tâche">${IC.more}</button>`}</div>`;
@@ -4332,10 +4341,7 @@ document.addEventListener('click', async e => {
     case 'tm-sub': {
       closeMenu();
       if (!wide()) { editTask(id, `.tpage [data-add="sub"]`); break; }   // téléphone : page de la tâche, champ des tâches secondaires au focus
-      const p = D.tasks[id]; if (!p) break;                    // ordinateur : sous-tâche vide en fin, ouverte sur place (supprimée si laissée sans titre)
-      endEdit(); const nid = newId();
-      put('tasks', { id: nid, listId: p.listId, parentId: p.id, due: null, title: '', done: false, order: nextOrder(tasksOf(p.listId, p.id)), createdAt: Date.now() });
-      editTask(nid); break;
+      endEdit(); addSub(id); break;
     }
     case 'tin-due': setDue(id, dayAfter(+a.dataset.v)); break;   // pastilles « Aujourd'hui » et « Demain » de l'édition sur place
     case 'tm-move': closeMenu(); if (V.edit !== id) endEdit(); moveTask(id, a.dataset.v); render(false); break;   // depuis la page : elle reste ouverte
@@ -4393,6 +4399,14 @@ document.addEventListener('click', async e => {
   }
 });
 
+/* ordinateur : sous-tâche vide en fin, ouverte sur place (supprimée si laissée sans titre). Entrée sur son titre en ouvre une
+   autre à la suite (V.chain) ; Entrée sur un titre vide, Échap ou un clic dehors arrête la saisie */
+function addSub(pid) {
+  const p = D.tasks[pid]; if (!p) return;
+  const nid = newId();
+  put('tasks', { id: nid, listId: p.listId, parentId: p.id, due: null, title: '', done: false, order: nextOrder(tasksOf(p.listId, p.id)), createdAt: Date.now() });
+  V.chain = nid; editTask(nid);
+}
 /* saisie : ajout par Entrée, édition enregistrée à la volée */
 document.addEventListener('keydown', e => {
   if (!S.td || !e.target.closest) return;
@@ -4427,6 +4441,8 @@ document.addEventListener('keydown', e => {
   if (e.target.matches('.ed-title, .ed-note') && (e.key === 'Escape' || (e.key === 'Enter' && e.target.matches('.ed-title')))) {
     e.preventDefault();
     if (e.key === 'Enter' && e.target.dataset.sedit === 'task-title' && !INL) { flushEdit(); e.target.blur(); return; }   // page de la tâche : Entrée ferme le clavier, la page reste
+    const sub = e.key === 'Enter' && INL && V.chain === V.edit && e.target.value.trim() && D.tasks[V.edit];   // sous-tâche tout juste saisie : la suivante s'ouvre
+    if (sub && sub.parentId) { flushEdit(); addSub(sub.parentId); return; }
     endEdit(); render(false);
   }
   if (e.key === 'Enter' && e.target.matches('[data-cfind]')) { e.preventDefault(); document.querySelector('.cmenu :is(button[data-act="cat-pick"], button[data-act="tm-movec"]):not([hidden])')?.click(); }
@@ -4474,12 +4490,13 @@ window.addEventListener('popstate', () => {
   if (endEdit()) render(false);
 });
 
-/* ───────────── Glisser-déposer des tâches (onglet Projet) ─────────────
+/* ───────────── Glisser-déposer des tâches (listes de l'onglet Projet, Aujourd'hui, bloc Aujourd'hui d'un projet) ─────────────
    Doigt : appui long 250 ms immobile (bouger avant = défilement normal de la page) ; souris : 5 px de déplacement.
    Au soulèvement : vibration, clone flottant, la place reste vide (.drag-ph de la hauteur de l'unité = tâche + ses
    sous-tâches). Pendant le glisser, le creux se déplace dans le DOM, y compris d'un projet à l'autre, et les voisins glissent
    vers leur nouvelle place (FLIP, 150 ms). Décalage horizontal > 36 px vers la droite = sous-tâche de la tâche du dessus
-   (un seul niveau). Au relâcher : le clone rejoint le creux puis l'ordre est relu dans le DOM et enregistré.
+   (un seul niveau) ; > 36 px vers la gauche = sortie du retrait, sous les sous-tâches de l'ancien parent. Une tâche d'Aujourd'hui
+   (.rows[data-today]) se glisse dans son bloc seulement, une tâche de liste d'une liste à l'autre. Au relâcher : le clone rejoint le creux puis l'ordre est relu dans le DOM et enregistré.
    Aucun rendu pendant le glisser (render() est différé tant que DR existe). Les lignes d'origine restent dans le document,
    masquées (.drag-src) : retirées, les touchmove ne remontent plus à document, Chrome défile et envoie pointercancel. */
 let DR = null;
@@ -4492,7 +4509,7 @@ function dragDown(e) {
   if (!row || DR || (e.button !== undefined && e.button !== 0)) return;
   if (e.target.closest('button,input,textarea,a,.wheel,.tedit')) return;   // roulette d'heure : défilement, pas glisser
   const touch = e.pointerType !== 'mouse';
-  const d = DR = { row, tid: row.dataset.tid, touch, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lifted: false, timer: 0, raf: 0, v: 0 };
+  const d = DR = { row, tid: row.dataset.tid, today: !!row.closest('.rows[data-today]'), touch, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lifted: false, timer: 0, raf: 0, v: 0 };
   d.onMove = ev => dragMove(ev); d.onUp = () => dragEnd(false); d.onCancel = () => dragEnd(true);
   d.onCtx = ev => ev.preventDefault();
   d.onClick = ev => { ev.stopPropagation(); ev.preventDefault(); };
@@ -4506,14 +4523,15 @@ function dragLift() {
   const d = DR; if (!d || d.lifted) return;
   if (!d.row.isConnected) return dragEnd(true);
   d.lifted = true; d.timer = 0;
+  M()?.classList.remove('cas');                                   // l'animation d'entrée (fill both) écraserait les transform du FLIP
   const unit = [d.row]; let n = d.row.nextElementSibling;
   if (d.row.dataset.depth === '0') while (n && n.classList.contains('trow') && n.dataset.depth === '1') { unit.push(n); n = n.nextElementSibling; }
-  d.unit = unit; d.hasKids = unit.length > 1;
+  d.unit = unit; d.hasKids = unit.length > 1 || Object.values(D.tasks).some(c => c.parentId === d.tid);   // sous-tâches masquées (terminées, en attente) comprises
   const r0 = unit[0].getBoundingClientRect(), r1 = unit[unit.length - 1].getBoundingClientRect();
   d.h = r1.bottom - r0.top; d.offY = d.y0 - r0.top; d.left = r0.left; d.depth = +d.row.dataset.depth;
   // projets en colonnes (ordinateur) : le clone suit aussi le pointeur à l'horizontale
-  d.card0 = d.row.closest('.lcard').getBoundingClientRect().left;
-  d.cols = new Set([...document.querySelectorAll('#td-root .lcard')].map(c => Math.round(c.getBoundingClientRect().left))).size > 1;
+  d.card0 = d.row.closest('.card').getBoundingClientRect().left;
+  d.cols = !d.today && new Set([...document.querySelectorAll('#td-root .lcard')].map(c => Math.round(c.getBoundingClientRect().left))).size > 1;
   const clone = document.createElement('div');
   clone.className = 'td drag-clone';
   clone.style.cssText = `left:${r0.left}px;top:${r0.top}px;width:${r0.width}px`;
@@ -4535,7 +4553,7 @@ function dragMove(e) {
     const dx = d.x - d.x0, dy = d.y - d.y0, d2 = dx * dx + dy * dy;
     if (d.touch) {
       const sd = sideSwipe(d, dx, dy);
-      if (sd) { const prev = prevRow(d.row); dragEnd(true); swipeDone(shiftTask(d.tid, sd, prev && prev.dataset.tid)); }
+      if (sd) { const prev = prevRow(d.row); dragEnd(true); swipeDone(shiftTask(d.tid, sd, prev && prev.dataset.tid, d.today)); }
       else if (sd === null) dragEnd(true);                         // le doigt bouge avant 250 ms : c'est un défilement
     } else if (d2 > 25) dragLift();
     return;
@@ -4561,10 +4579,10 @@ function dragUpdate() {
   let dx = d.x - d.x0;
   d.clone.style.top = (d.y - d.offY) + 'px';
   const cy = d.y - d.offY + d.h / 2;
-  const boxes = [...document.querySelectorAll('#td-root .lcard .rows')];
+  const boxes = d.today ? [d.row.closest('.rows')] : [...document.querySelectorAll('#td-root .lcard .rows')];
   let box = boxes[0], best = Infinity, card = null;
   for (const b of boxes) {                                         // projet le plus proche du centre du clone (colonne du pointeur d'abord)
-    const c = b.closest('.lcard').getBoundingClientRect();
+    const c = b.closest('.card').getBoundingClientRect();
     const dy = cy < c.top ? c.top - cy : cy > c.bottom ? cy - c.bottom : 0;
     const dxx = d.x < c.left ? c.left - d.x : d.x > c.right ? d.x - c.right : 0;
     const dist = dxx * 10 + dy;
@@ -4572,7 +4590,7 @@ function dragUpdate() {
   }
   if (!box) return;
   if (d.cols) { d.clone.style.left = (d.left + dx) + 'px'; dx -= card.left - d.card0; }   // décalage compté depuis la colonne d'arrivée
-  else d.clone.style.left = (d.left + Math.max(-12, Math.min(48, dx))) + 'px';
+  else d.clone.style.left = (d.left + Math.max(d.depth ? -48 : -12, Math.min(48, dx))) + 'px';
   const rows = [...box.children].filter(el => el.classList.contains('trow') && !el.classList.contains('drag-src'));
   let before = null;
   for (const r of rows) {
@@ -4580,6 +4598,8 @@ function dragUpdate() {
     const rr2 = r.getBoundingClientRect();
     if (rr2.top + rr2.height / 2 > cy) { before = r; break; }
   }
+  const out = d.depth === 1 && dx < -36;                           // sous-tâche tirée vers la gauche : le creux passe sous le groupe où elle se trouve
+  if (out) while (before && before.dataset.depth === '1') before = nextRow(before);
   if (d.ph.parentNode !== box || d.ph.nextElementSibling !== before) flip(() => box.insertBefore(d.ph, before));
   // profondeur : sous-tâche si décalé vers la droite, ou obligatoire si le creux sépare un parent de ses enfants
   const prev = prevRow(d.ph), next = nextRow(d.ph);
@@ -4587,7 +4607,7 @@ function dragUpdate() {
   if (!d.hasKids && prev) {
     if (next && next.dataset.depth === '1') depth = 1;
     else if (dx > 36) depth = 1;
-    else if (prev.dataset.depth === '1' && dx > -36 && d.depth === 1) depth = 1;
+    else if (d.depth === 1 && !out && (prev.dataset.depth === '1' || prev.dataset.tid === D.tasks[d.tid]?.parentId)) depth = 1;
   }
   d.newDepth = depth;
   if (d.ph.dataset.depth !== String(depth)) d.ph.dataset.depth = depth;
@@ -4597,7 +4617,7 @@ const prevRow = el => { let p = el.previousElementSibling; while (p && !isRow(p)
 const nextRow = el => { let p = el.nextElementSibling; while (p && !isRow(p)) p = p.nextElementSibling; return p; };
 /* FLIP : mesure, déplace le creux, puis anime chaque ligne et chaque carte de son ancienne position vers la nouvelle */
 function flip(mutate) {
-  const els = [...document.querySelectorAll('#td-root .lcard .trow, #td-root .lcard .add, #td-root .lcard .fold, #td-root .lcol .lhead, #td-root .newl')];
+  const els = [...document.querySelectorAll('#td-root .rows .trow, #td-root .lcard .add, #td-root .lcard .fold, #td-root .lcol .lhead, #td-root .newl')];
   const before = new Map(els.map(el => [el, el.getBoundingClientRect().top]));
   mutate();
   if (reduced()) return;
@@ -4642,7 +4662,7 @@ function dragEnd(cancelled) {
   setTimeout(() => {
     c.remove();
     d.ph.replaceWith(...d.unit); d.unit.forEach(el => el.classList.remove('drag-src'));
-    d.row.dataset.depth = d.newDepth; commitOrder(d);
+    d.row.dataset.depth = d.newDepth; d.today ? commitToday(d) : commitOrder(d);
     DR = null;
     rr();
   }, dur + 10);
@@ -4662,11 +4682,28 @@ function commitOrder(d) {
   });
 }
 
-/* ───────────── Réordonner Aujourd'hui, les projets et les catégories ─────────────
+/* Aujourd'hui : une ligne principale n'y change que de rang (tord) ; une sous-tâche change de rang ou de parent dans sa liste ;
+   sortie du retrait, elle devient une tâche principale datée du jour, à la place où elle est lâchée */
+function commitToday(d) {
+  const id = d.tid, t = D.tasks[id]; if (!t) return;
+  const prev = prevRow(d.row), next = nextRow(d.unit[d.unit.length - 1]);
+  if (d.newDepth) {
+    if (prev.dataset.depth === '1') placeTask(id, prev.dataset.tid, true);
+    else if (next && next.dataset.depth === '1') placeTask(id, next.dataset.tid, false);
+    else shiftTask(id, 1, prev.dataset.tid);
+    return;
+  }
+  // ligne « sous « parent » » tirée vers la gauche sur place : détachée de son parent, comme une sous-tâche en retrait
+  if (t.parentId && (d.depth || (d.x - d.x0 < -36 && Math.abs(d.y - d.y0) < d.h / 2))) { placeTask(id, t.parentId, true); stayToday(id); }
+  let top = prev; while (top && top.dataset.depth === '1') top = prevRow(top);
+  if (top) rankToday(id, top.dataset.tid, true); else if (next) rankToday(id, next.dataset.tid, false);
+}
+
+/* ───────────── Réordonner les projets et les catégories ─────────────
    Même geste que les tâches (appui long 250 ms au doigt, 450 ms pour une catégorie ; 5 px de déplacement à la souris), sans
-   changement de conteneur : lignes .srow (data-sid) d'un conteneur .sbox (data-kind = today | lists | cats). Le creux passe une
+   changement de conteneur : lignes .srow (data-sid) d'un conteneur .sbox (data-kind = lists | cats | board). Le creux passe une
    ligne quand le centre du clone franchit le milieu de cette ligne mesurée à sa place d'arrivée (translation FLIP retirée), et,
-   en colonne, seulement dans le sens du geste. Au relâcher, l'ordre est relu dans le DOM : tord pour Aujourd'hui, order sinon. */
+   en colonne, seulement dans le sens du geste. Au relâcher, l'ordre (order) est relu dans le DOM. */
 let SR = null;
 document.addEventListener('pointerdown', sortDown);
 function sortDown(e) {
@@ -4683,7 +4720,6 @@ function sortDown(e) {
   document.addEventListener('pointerup', s.onUp);
   document.addEventListener('pointercancel', s.onCancel);
   document.addEventListener('contextmenu', s.onCtx);
-  if (s.box && s.box.dataset.kind === 'today') s.task = e.target.closest('[data-sid]').dataset.sid;   // tâche touchée, sous-tâche d'un bloc comprise
   s.hold = !touch ? 0 : s.box && s.box.dataset.kind === 'cats' ? 450 : 250;
   if (s.hold) s.timer = setTimeout(sortLift, s.hold);
 }
@@ -4719,11 +4755,7 @@ function sortMove(e) {
   s.x = e.clientX; s.y = e.clientY;
   if (!s.lifted) {
     const dx = e.clientX - s.x0, dy = s.y - s.y0, d2 = dx * dx + dy * dy;
-    if (s.hold && s.task) {                                        // Aujourd'hui : balayage latéral = retrait, comme dans l'onglet Projet
-      const sd = sideSwipe(s, dx, dy);
-      if (sd) { const prev = todayPrev(s.row); sortEnd(true); swipeDone(shiftTask(s.task, sd, s.task === s.row.dataset.sid ? prev : null)); }
-      else if (sd === null) sortEnd(true);
-    } else if (s.hold) { if (d2 > 64) sortEnd(true); } else if (d2 > 25) sortLift();
+    if (s.hold) { if (d2 > 64) sortEnd(true); } else if (d2 > 25) sortLift();
     return;
   }
   sortUpdate(); sortAutoScroll();
@@ -4732,7 +4764,6 @@ function sortUpdate() {
   const s = SR; if (!s || !s.lifted) return;
   s.clone.style.top = (s.y - s.offY) + 'px';
   if (s.grid || s.board) s.clone.style.left = (s.x - s.offX) + 'px';
-  else if (s.task) s.clone.style.left = (s.left + Math.max(-48, Math.min(48, s.x - s.x0))) + 'px';   // retrait à venir visible
   // un projet peut dépasser l'écran : son centre resterait sous le projet visé, c'est la position du doigt qui compte
   const cy = s.row.classList.contains('lcol') ? s.y : s.y - s.offY + s.h / 2, cx = (s.grid ? s.x - s.offX : s.left) + s.w / 2;
   const yDoc = s.y + scrollY, dir = Math.sign(yDoc - (s.yDoc ?? yDoc)); s.yDoc = yDoc;   // sens du geste, défilement automatique compris
@@ -4753,11 +4784,6 @@ function sortUpdate() {
   if (!jump && (at === now || (!s.grid && (at > now ? dir < 0 : dir > 0)))) return;
   const ref = rows[at] || (rows.length ? rows[rows.length - 1].nextSibling : s.board ? null : s.ph);   // en fin : après la dernière ligne, pas après le champ d'ajout ; colonne vide : dedans
   if (ref !== s.ph && (s.ph.parentNode !== s.box || s.ph.nextSibling !== ref)) sortFlip(s.box, () => s.box.insertBefore(s.ph, ref));
-}
-/* tâche au-dessus d'une ligne d'Aujourd'hui (bloc : sa tâche principale), pour le retrait */
-function todayPrev(row) {
-  let p = row.previousElementSibling; while (p && (!p.classList.contains('srow') || p.classList.contains('drag-src'))) p = p.previousElementSibling;
-  return p && p.dataset.sid;
 }
 const EASE = 'cubic-bezier(.2,.8,.2,1)';                           // décélération douce, sans rebond
 function sortFlip(box, mutate, skip) {
@@ -4804,11 +4830,7 @@ function sortEnd(cancelled) {
     c.remove();
     s.ph.replaceWith(s.row); s.row.classList.remove('drag-src');
     const type = s.box.dataset.kind, rows = [...s.box.children].filter(el => el.classList.contains('srow'));
-    if (type === 'today') {                                        // ordre propre à Aujourd'hui (tord) ; l'onglet Projet ne change pas
-      const dx = s.x - s.x0;
-      if (s.task && Math.abs(dx) > 36 && Math.abs(s.y - s.y0) < s.h / 2) shiftTask(s.task, Math.sign(dx), s.task === s.row.dataset.sid ? todayPrev(s.row) : null);   // glissé de côté sur place : retrait
-      else rows.forEach((el, i) => { const x = D.tasks[el.dataset.sid]; if (x && x.tord !== i + 1) put('tasks', { ...x, tord: i + 1 }); });
-    } else if (type === 'cats') {                                  // un groupe de statut ne montre qu'une partie des projets : ils
+    if (type === 'cats') {                                  // un groupe de statut ne montre qu'une partie des projets : ils
       const all = catsSorted(), ids = new Set(rows.map(el => el.dataset.sid)), moved = rows.map(el => D.cats[el.dataset.sid]).filter(Boolean);
       all.forEach((c, i) => { if (ids.has(c.id)) all[i] = moved.shift(); });   // reprennent les rangs qu'ils occupaient, puis tout est renuméroté
       all.forEach((x, i) => { if (x && x.order !== i + 1) put('cats', { ...x, order: i + 1 }); });
