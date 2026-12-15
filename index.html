@@ -1177,7 +1177,8 @@ body.td-tpopen #td-fab{display:none!important}
 .td .agv:not(.done)::before,.td .agv:not(.done)::after{content:"";position:absolute;left:0;right:0;height:min(7px,25%);cursor:ns-resize}
 .td .agv::before{top:0}
 .td .agv::after{bottom:0}
-.td .agv.lift{z-index:5;box-shadow:var(--shadow-lift);opacity:.94}
+.td .agv.lift{z-index:5;box-shadow:var(--shadow-lift);opacity:.94;will-change:transform}
+.td .ag-gh{position:absolute;top:0;left:0;width:calc(100% - 4px);box-sizing:border-box;border-radius:7px;border:1.5px dashed var(--accent);background:var(--accent-soft);opacity:.7;pointer-events:none;transition:transform .09s ease-out}
 body.td-resize,body.td-resize *{cursor:ns-resize!important}
 /* Panneau « Programmer » (openPlan) */
 .td .pill.has.late{color:var(--danger)}
@@ -4865,7 +4866,8 @@ function openTask(id) {
 // ▼ Agenda (15 déc. 2026, demande de Romain)
 /* tâches programmées dans une grille de 24 h, comme Google Agenda : semaine du lundi au dimanche sur ordinateur, un jour sur téléphone
    avec la semaine en bandeau. Glisser une tâche la déplace (heure, jour), glisser son bord haut ou bas change le début ou la fin, par pas
-   de 15 minutes ; la toucher ouvre openPlan. Une tâche terminée reste affichée, barrée, sans glisser */
+   de 15 minutes ; la toucher ouvre openPlan. Pendant le glisser, la tâche suit le pointeur au pixel près, une image à la fois (agFrame) ;
+   l'heure affichée et le cadre pointillé (.ag-gh) donnent la place arrondie, qu'elle rejoint en 160 ms au lâcher (agSettle). Une tâche terminée reste affichée, barrée, sans glisser */
 const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); };
 const agNow = () => { const d = new Date(); return (d.getHours() * 60 + d.getMinutes()) / 60 * AH; };
 function viewAgenda() {
@@ -4916,7 +4918,14 @@ function agLift() {
   const g = AG; if (!g || g.lifted) return;
   if (!g.el.isConnected) return agEnd(true);
   closeMenu(); g.lifted = true; g.timer = 0;
-  g.el.classList.add('lift'); g.el.style.left = '0'; g.el.style.width = 'calc(100% - 4px)';
+  // mesures prises une seule fois : les relire à chaque image obligerait le navigateur à refaire la mise en page
+  const r = g.el.getBoundingClientRect(), sr = g.sc.getBoundingClientRect();
+  g.cols = [...g.sc.querySelectorAll('.ag-c')].map(el => { const b = el.getBoundingClientRect(); return { el, l: b.left, r: b.right, t: b.top }; });
+  g.top0 = g.cols[0].t + g.sc.scrollTop; g.st = sr.top; g.sb = sr.bottom;
+  g.xa = g.cols[0].l - r.left; g.xb = g.cols[g.cols.length - 1].r - r.right;
+  g.small = g.el.querySelector('small');
+  g.el.classList.add('lift');
+  if (g.mode === 'move') { g.gh = document.createElement('div'); g.gh.className = 'ag-gh'; g.gh.style.height = (g.e0 - g.s0) / 60 * AH + 'px'; }
   document.body.classList.add(g.mode === 'move' ? 'td-dragging' : 'td-resize');
   if (g.touch && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
   document.addEventListener('click', g.onClick, true);
@@ -4929,40 +4938,61 @@ function agMove(e) {
     if (g.touch) { if (d2 > 64) agEnd(true); } else if (d2 > 25) agLift();   // le doigt bouge avant 250 ms : c'est un défilement
     return;
   }
-  agUpdate();
-  const r = g.sc.getBoundingClientRect();                          // près du haut ou du bas de la grille : défilement automatique
-  g.v = g.y < r.top + 30 ? -Math.ceil((r.top + 30 - g.y) / 4) : g.y > r.bottom - 30 ? Math.ceil((g.y - r.bottom + 30) / 4) : 0;
-  if (g.v && !g.raf) {
-    const step = () => { if (AG !== g || !g.v) { g.raf = 0; return; } g.sc.scrollTop += g.v; agUpdate(); g.raf = requestAnimationFrame(step); };
-    g.raf = requestAnimationFrame(step);
-  }
+  g.v = g.y < g.st + 30 ? -Math.ceil((g.st + 30 - g.y) / 4) : g.y > g.sb - 30 ? Math.ceil((g.y - g.sb + 30) / 4) : 0;   // près du haut ou du bas de la grille : défilement automatique
+  if (!g.raf) g.raf = requestAnimationFrame(agFrame);
 }
-/* at : heure sous le pointeur ; grab : écart entre le pointeur et le début à la saisie, gardé pour que la tâche ne saute pas */
+/* une mise à jour par image, quel que soit le nombre d'événements du pointeur ; se relance seule tant que la grille défile */
+function agFrame() {
+  const g = AG; if (!g) return;
+  g.raf = 0;
+  if (g.v) g.sc.scrollTop += g.v;
+  agUpdate();
+  if (g.v) g.raf = requestAnimationFrame(agFrame);
+}
+/* at : heure sous le pointeur ; grab : écart entre le pointeur et le début à la saisie, gardé pour que la tâche ne saute pas.
+   La tâche est dessinée à l'heure exacte (p, q) ; g.s et g.e, arrondis au pas de 15 minutes, sont ceux qui seront enregistrés */
 function agUpdate() {
-  const g = AG, cols = [...g.sc.querySelectorAll('.ag-c')], dur = g.e0 - g.s0;
+  const g = AG, dur = g.e0 - g.s0, px = n => n / 60 * AH;
   const snap = n => Math.round(n / STEP) * STEP, lim = (n, a, b) => Math.max(a, Math.min(b, n));
-  const at = (g.y - cols[0].getBoundingClientRect().top) / AH * 60 - g.grab;
-  if (g.mode === 'top') g.s = lim(snap(at), 0, g.e0 - STEP);
-  else if (g.mode === 'bot') g.e = lim(snap(at + dur), g.s0 + STEP, 1440);
+  const at = (g.y - g.top0 + g.sc.scrollTop) / AH * 60 - g.grab;
+  let p = g.s0, q = g.e0, dx = 0;
+  if (g.mode === 'top') { p = lim(at, 0, g.e0 - STEP); g.s = lim(snap(at), 0, g.e0 - STEP); }
+  else if (g.mode === 'bot') { q = lim(at + dur, g.s0 + STEP, 1440); g.e = lim(snap(at + dur), g.s0 + STEP, 1440); }
   else {
-    g.s = lim(snap(at), 0, 1440 - dur); g.e = g.s + dur;
-    const c = cols.find(b => g.x < b.getBoundingClientRect().right) || cols[cols.length - 1];
-    g.d = c.dataset.d; if (g.el.parentNode !== c) c.appendChild(g.el);
+    p = lim(at, 0, 1440 - dur); q = p + dur; g.s = lim(snap(at), 0, 1440 - dur); g.e = g.s + dur;
+    if (g.cols.length > 1) dx = lim(g.x - g.x0, g.xa, g.xb);
+    const c = g.cols.find(b => g.x < b.r) || g.cols[g.cols.length - 1];
+    g.d = c.el.dataset.d; if (g.gh.parentNode !== c.el) c.el.appendChild(g.gh);
+    g.gh.style.transform = `translateY(${px(g.s)}px)`;
   }
-  g.el.style.top = g.s / 60 * AH + 'px'; g.el.style.height = (g.e - g.s) / 60 * AH + 'px';
-  g.el.classList.toggle('sm', g.e - g.s < 45);
-  g.el.querySelector('small').textContent = hhmm(g.s) + ' – ' + hhmm(g.e);
+  g.el.style.transform = `translate(${dx}px,${px(p - g.s0)}px)`;
+  if (g.mode !== 'move') { g.el.style.height = px(q - p) + 'px'; g.el.classList.toggle('sm', g.e - g.s < 45); }
+  const lab = hhmm(g.s) + ' – ' + hhmm(g.e); if (g.small.textContent !== lab) g.small.textContent = lab;
+}
+/* après le rendu, chaque tâche de la grille glisse de son ancienne place à la nouvelle : celle qu'on lâche, et ses voisines qui s'écartent */
+function agSettle(id, old) {
+  if (reduced()) return;
+  main.querySelectorAll('.agv').forEach(el => {
+    const a = old.get(el.dataset.id); if (!a) return;
+    const b = el.getBoundingClientRect();
+    if (Math.abs(a.left - b.left) + Math.abs(a.top - b.top) + Math.abs(a.width - b.width) + Math.abs(a.height - b.height) < 1) return;
+    const z = el.dataset.id === id ? 5 : 1;
+    el.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)`, width: a.width + 'px', height: a.height + 'px', zIndex: z }, { transform: 'none', width: b.width + 'px', height: b.height + 'px', zIndex: z }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  });
 }
 function agEnd(cancelled) {
   const g = AG; if (!g) return;
-  AG = null; clearTimeout(g.timer); cancelAnimationFrame(g.raf);
+  cancelAnimationFrame(g.raf);
+  if (g.lifted && !cancelled) agUpdate();                          // dernier mouvement, si son image n'a pas encore été dessinée
+  AG = null; clearTimeout(g.timer);
   document.removeEventListener('pointermove', g.onMove); document.removeEventListener('pointerup', g.onUp);
   document.removeEventListener('pointercancel', g.onCancel); document.removeEventListener('contextmenu', g.onCtx);
   if (!g.lifted) return;
   setTimeout(() => document.removeEventListener('click', g.onClick, true), 350);
   document.body.classList.remove('td-dragging', 'td-resize');
+  const old = new Map([...main.querySelectorAll('.agv')].map(el => [el.dataset.id, el.getBoundingClientRect()]));
   if (!cancelled && (g.s !== g.s0 || g.e !== g.e0 || g.d !== g.d0)) setPlan(g.id, g.d, g.s, g.e);
-  rr();
+  rr(); agSettle(g.id, old);
 }
 
 return { ensure, mount, leave, syncRender, navCats, dateLabel, dragging: () => !!(DR || SR || AG), queueOuter: () => { outerQueued = renderQueued = true; }, IC, dbg: () => ({ skipPop, edit: V.edit, sheet: V.sheet && V.sheet.kind, afterPop: afterPop.length }) };
