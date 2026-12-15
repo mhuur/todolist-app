@@ -1160,7 +1160,7 @@ body.td-tpopen #td-fab{display:none!important}
 .td .ag-d.now{color:var(--accent-ink)}
 .td .ag-d.now b{background:var(--accent);color:#fff}
 .td .ag-s{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
-.td .ag-b{display:flex;position:relative;height:1344px}
+.td .ag-b{display:flex;position:relative;height:1344px;user-select:none;-webkit-user-select:none}
 .td .ag-g span{position:absolute;right:8px;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .td .ag-c{flex:1;min-width:0;position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 56px)}
 .td .ag-c.now{background-color:color-mix(in srgb,var(--deep-blue-50) 45%,transparent)}
@@ -1178,6 +1178,8 @@ body.td-tpopen #td-fab{display:none!important}
 .td .agv::before{top:0}
 .td .agv::after{bottom:0}
 .td .agv.lift{z-index:5;box-shadow:var(--shadow-lift);opacity:.94;will-change:transform}
+.td .ag-nw{position:absolute;left:0;width:calc(100% - 4px);box-sizing:border-box;overflow:hidden;padding:4px 7px;border-radius:7px;background:var(--accent);color:#fff;font-size:11px;font-weight:600;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:.82;box-shadow:var(--shadow-lift);z-index:4;pointer-events:none}
+.td .ag-nw.sm{padding:1px 7px}
 .td .ag-gh{position:absolute;top:0;left:0;width:calc(100% - 4px);box-sizing:border-box;border-radius:7px;border:1.5px dashed var(--accent);background:var(--accent-soft);opacity:.7;pointer-events:none;transition:transform .09s ease-out}
 body.td-resize,body.td-resize *{cursor:ns-resize!important}
 /* Panneau « Programmer » (openPlan) */
@@ -1188,6 +1190,7 @@ body.td-resize,body.td-resize *{cursor:ns-resize!important}
 .td-menu.plan h3+small{display:block;margin:2px 0 12px;font-size:12px;color:var(--muted)}
 .td-menu.plan input,.td-menu.plan select{box-sizing:border-box;width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid var(--border-default);border-radius:10px;background:var(--surface);font:inherit;font-weight:600;color:var(--text);outline:none}
 .td-menu.plan input:focus,.td-menu.plan select:focus{border-color:var(--ekopak-light-blue);box-shadow:var(--pl-ring)}
+.td-menu.plan .nf{margin-bottom:8px}
 .td-menu.plan .pt{display:grid;grid-template-columns:2fr auto 3fr;align-items:center;gap:8px;margin:8px 0 12px;color:var(--muted)}
 .td-menu.plan button{margin:0 -16px;width:calc(100% + 32px)}
 .td-menu.plan button.go{justify-content:center;width:100%;margin:0 0 8px;height:40px;padding:0;border-radius:99px;background:var(--accent);color:#fff;font-weight:700}
@@ -3661,7 +3664,7 @@ const IC = {
 
 /* ───────────── État ───────────── */
 const D = new Proxy({}, { get: (_, k) => S.td[k] });          // D.tasks, D.lists, D.cats : toujours le S.td courant (remplacé à chaque chargement cloud)
-const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, all: false, chain: null, ag: null, agY: null };   // état de vue, non persisté, sauf la catégorie choisie ; all : page « Tous les projets » à la place du projet ; chain : sous-tâche en cours de saisie enchaînée (addSub) ; ag : jour affiché dans l'Agenda (null = aujourd'hui), agY : son défilement
+const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, all: false, chain: null, ag: null, agY: null, nw: null, see: null };   // état de vue, non persisté, sauf la catégorie choisie ; all : page « Tous les projets » à la place du projet ; chain : sous-tâche en cours de saisie enchaînée (addSub) ; ag : jour affiché dans l'Agenda (null = aujourd'hui), agY : son défilement ; nw : créneau { d, s, e } de la tâche en cours d'ajout dans l'Agenda (openNew) ; see : tâche à amener à l'écran au prochain rendu
 try { V.cat = localStorage.getItem('mytodo-cat') || ''; } catch (e) {}
 const tab = () => S.tab === 'tasks' || S.tab === 'agenda' ? S.tab : 'today';
 const M = () => document.getElementById('td-root');
@@ -3781,12 +3784,14 @@ function render(cascade) {
   // bouton + du téléphone (masqué sur ordinateur, où les champs « Ajouter » restent)
   let fab = $('#td-fab');
   if (!fab) { fab = document.createElement('button'); fab.id = 'td-fab'; fab.dataset.act = 'fab'; fab.innerHTML = IC.plus; fab.setAttribute('aria-label', 'Nouvelle tâche'); document.body.appendChild(fab); }
-  fab.hidden = tb === 'agenda';
+  fab.hidden = false;
   root.classList.toggle('cas', !!cascade);
   if (cascade) [...root.querySelectorAll('.c')].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 14)));
   root.querySelectorAll('textarea').forEach(autoGrow);
   root.classList.toggle('ag-on', tb === 'agenda');
   const sc = root.querySelector('.ag-s'); if (sc) sc.scrollTop = V.agY ?? AH * 7.5;   // première ouverture : 7 h 30 en haut
+  drawNew();
+  if (V.see) { root.querySelector(`.agv[data-id="${V.see}"]`)?.scrollIntoView({ block: 'nearest' }); V.see = null; }
   if (refocus) { const el = root.querySelector(refocus); refocus = null; if (el) el.focus(); }
 }
 /* après un glisser ou une saisie : le rendu complet de l'application s'il a été retenu entre-temps (synchro), sinon celui de l'onglet */
@@ -3799,7 +3804,7 @@ function mount() {
 /* l'onglet est quitté (ou l'application rend un autre écran) : édition refermée, bouton + caché */
 function leave() {
   if (V.edit) endEdit();
-  V.fab = null; closeMenu(); lastTab = '';
+  V.fab = null; addNew(); closeMenu(); lastTab = '';
   document.body.classList.remove('td-tpopen');
   const fab = $('#td-fab'); if (fab) fab.hidden = true;
 }
@@ -4076,7 +4081,7 @@ window.visualViewport?.addEventListener('resize', () => {
   if (!ae || !ae.matches('.td textarea[data-sedit], .td .tpage [data-add]')) return;
   if (V.edit) ae.blur();
 });
-function closeMenu() { document.querySelector('.td-menu')?.remove(); }
+function closeMenu() { document.querySelector('.td-menu')?.remove(); if (V.nw) { V.nw = null; drawNew(); } }
 /* menu flottant sous le bouton btn (aligné à droite du bouton, ou à gauche si left) ; btn dans un menu = sous-menu, ouvert à la place de ce menu */
 function openMenu(btn, html, left, cls = '') {
   const pm = btn.closest('.td-menu'), r = (pm || btn).getBoundingClientRect();   // avant closeMenu, qui retire le menu parent
@@ -4268,7 +4273,11 @@ function toggleTask(id) {
 }
 document.addEventListener('click', async e => {
   if (!S.td) return;
-  if (!e.target.closest('.td-menu')) closeMenu();
+  const had = !!document.querySelector('.td-menu');
+  if (!e.target.closest('.td-menu')) {
+    const add = addNew(); closeMenu();                          // ajout dans l'Agenda, titre saisi : un toucher dehors l'enregistre, comme les feuilles
+    if (add && (e.target.closest('.ag-s, #td-fab') || !(inTd(e.target) && e.target.closest('[data-act]')))) { render(false); return; }
+  }
   // un toucher hors de la tâche ouverte la referme ; le toucher garde son effet (autre tâche, onglet…)
   if (V.edit && !e.target.closest('.tedit, .td-menu')) { endEdit(); if (!(inTd(e.target) && e.target.closest('[data-act]'))) { render(false); return; } }
   if (!inTd(e.target)) return;
@@ -4293,6 +4302,11 @@ document.addEventListener('click', async e => {
     case 'plan-done': closeMenu(); toggleTask(id); break;
     case 'plan-edit': closeMenu(); openTask(id); break;
     case 'ag-open': openPlan(a, id, true); break;
+    case 'ag-add': {                                           // case vide : 1 heure, à la demi-heure touchée ; un menu ouvert est seulement refermé
+      if (had) break;
+      const s = Math.max(0, Math.min(1380, Math.floor((e.clientY - a.getBoundingClientRect().top) / AH * 2) * 30));
+      openNew(a.dataset.d, s, s + 60); break;
+    }
     case 'ag-nav': V.ag = a.dataset.v || null; render(false); break;
     case 'tm-sub': {
       closeMenu();
@@ -4314,7 +4328,7 @@ document.addEventListener('click', async e => {
     case 'list-menu': openSheet('list', { id }); break;
     case 'list-new': openSheet('list', {}); setTimeout(() => sheetRoot().querySelector('input')?.focus(), 50); break;
     case 'list-save': closeSheet(); break;                    // la fermeture crée ou modifie le projet ou la catégorie (commitList, commitCat)
-    case 'fab': { const was = fabWas; fabWas = false; if (was) fabClose(); else if (tab() === 'tasks' && V.all) { openSheet('cat', {}); setTimeout(() => sheetRoot().querySelector('input')?.focus(), 50); } else if (tab() === 'tasks') fabMenu(a); else fabAdd(); break; }   // second toucher : annule ; page « Tous les projets » : nouveau projet
+    case 'fab': { const was = fabWas; fabWas = false; if (was) fabClose(); else if (tab() === 'agenda') { if (!had) { const s = nextHalf(); openNew(V.ag || dkey(), s, s + 60); } } else if (tab() === 'tasks' && V.all) { openSheet('cat', {}); setTimeout(() => sheetRoot().querySelector('input')?.focus(), 50); } else if (tab() === 'tasks') fabMenu(a); else fabAdd(); break; }   // second toucher : annule ; page « Tous les projets » : nouveau projet
     case 'fab-list': closeMenu(); fabAdd(a.dataset.v); break;
     case 'cat-pick': case 'cat-all':                           // un projet, ou la page « Tous les projets » (viewAll)
       closeMenu(); V.all = act === 'cat-all'; if (!V.all) pickCat(a.dataset.v); scrollTo(0, 0);
@@ -4426,6 +4440,10 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, sed = t.dataset && t.dataset.sedit; if (!S.td || !inTd(t)) return;
   if (t.dataset.pf === 's') planEnds(t);
+  if (t.dataset.pf && V.nw) {                                   // ajout dans l'Agenda : le créneau dessiné suit le panneau
+    const f = n => t.closest('.plan').querySelector(`[data-pf="${n}"]`).value;
+    V.nw = { d: f('d'), s: +f('s'), e: +f('e') }; drawNew();
+  }
   else if (sed === 'task-deadline') { const x = D.tasks[t.dataset.id]; if (x) { put('tasks', { ...x, deadline: t.value || null }); render(false); } }
 });
 window.addEventListener('popstate', () => {
@@ -4823,11 +4841,18 @@ function timeOpts(from, to, cur, lab) {
   return v.sort((a, b) => a - b).map(n => `<option value="${n}" ${n === cur ? 'selected' : ''}>${hhmm(n)}${lab ? lab(n) : ''}</option>`).join('');
 }
 const endOpts = (s, e) => timeOpts(s + STEP, 1440, e, n => ` (${durLabel(n - s)})`);
+const nextHalf = () => { const d = new Date(); return Math.min(1380, Math.ceil((d.getHours() * 60 + d.getMinutes() + 1) / 30) * 30); };   // la demi-heure qui vient
+/* sur ordinateur, panneau à côté du créneau r plutôt que dessous */
+function beside(m, r) {
+  const w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = (r.right + w + 20 < innerWidth ? r.right + 8 : Math.max(12, r.left - w - 8)) + 'px';
+  m.style.top = Math.max(12, Math.min(r.top, innerHeight - h - 12)) + 'px';
+}
 /* panneau « Programmer » : jour (aujourd'hui par défaut), début et fin. ag : ouvert depuis l'Agenda, avec le titre et les actions de la tâche */
 function openPlan(btn, id, ag) {
   const t = D.tasks[id]; if (!t) return;
-  const sl = slot(t), k = dkey(), now = new Date(), r = btn.getBoundingClientRect();
-  const s = sl ? sl.s : Math.min(1380, Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30), e = sl ? sl.e : s + 60;   // sinon la demi-heure qui vient, pour 1 heure
+  const sl = slot(t), k = dkey(), r = btn.getBoundingClientRect();
+  const s = sl ? sl.s : nextHalf(), e = sl ? sl.e : s + 60;   // sinon la demi-heure qui vient, pour 1 heure
   const l = D.lists[t.listId], c = l && D.cats[listCat(l)];
   const m = openMenu(btn, `${ag ? `<h3>${esc(t.title)}</h3><small>${esc(l && l.id !== 'inbox' ? (c ? catLabel(c) + ' · ' : '') + listLabel(l) : 'Sans projet')}</small>` : '<div class="ms">Programmer</div>'}
     <input type="date" data-pf="d" value="${sl || (t.due && t.due > k) ? t.due : k}" aria-label="Jour">
@@ -4836,11 +4861,7 @@ function openPlan(btn, id, ag) {
     ${ag ? `<button data-act="plan-done" data-id="${id}">${IC.check}${t.done ? 'Marquer comme non terminée' : 'Marquer comme terminée'}</button>${t.done ? '' : `<button data-act="plan-edit" data-id="${id}">${IC.lines}Ouvrir la tâche</button>`}` : ''}
     ${sl ? `<button data-act="plan-off" data-id="${id}">${IC.x}Retirer de l’agenda</button>` : ''}`, true, 'plan');
   m.dataset.plan = id; m.setAttribute('role', 'dialog');
-  if (ag && wide()) {                                              // depuis l'Agenda, sur ordinateur : à côté de la tâche
-    const w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = (r.right + w + 20 < innerWidth ? r.right + 8 : Math.max(12, r.left - w - 8)) + 'px';
-    m.style.top = Math.max(12, Math.min(r.top, innerHeight - h - 12)) + 'px';
-  }
+  if (ag && wide()) beside(m, r);                                  // depuis l'Agenda, sur ordinateur : à côté de la tâche
 }
 /* début changé : la durée est gardée */
 function planEnds(sel) {
@@ -4848,10 +4869,55 @@ function planEnds(sel) {
   sel.dataset.v = s; en.innerHTML = endOpts(s, Math.min(1440, s + d));
 }
 function planOk() {
+  if (V.nw) { if (addNew()) { closeMenu(); render(false); } else if (!isISO(V.nw.d)) window.toast('Choisissez un jour'); else document.querySelector('.td-menu [data-pf="t"]')?.focus(); return; }
   const m = document.querySelector('.td-menu.plan'); if (!m) return;
   const f = n => m.querySelector(`[data-pf="${n}"]`).value;
   if (!isISO(f('d'))) { window.toast('Choisissez un jour'); return; }
   flushEdit(); setPlan(m.dataset.plan, f('d'), +f('s'), +f('e')); closeMenu(); render(false);
+}
+/* ajouter une tâche depuis l'Agenda (15 déc. 2026, demande de Romain) : toucher une case vide, y tracer une plage à la souris, ou bouton +
+   du téléphone → panneau titre, projet, jour, début, fin. Entrée ou « Ajouter » crée la tâche ; un toucher dehors aussi si un titre est
+   saisi ; Échap abandonne. Le créneau reste dessiné dans la grille (V.nw, .ag-nw) tant que le panneau est ouvert */
+function openNew(d, s, e) {
+  V.nw = { d, s, e }; drawNew();
+  const box = main.querySelector('.ag-nw'); if (!box) { V.nw = null; return; }
+  const r = box.getBoundingClientRect();
+  const name = l => { const c = D.cats[listCat(l)]; return (c ? catLabel(c) : listLabel(l)) + (c && listsSorted().filter(x => listCat(x) === c.id).length > 1 ? ' · ' + listLabel(l) : ''); };
+  const opt = l => `<option value="${l.id}">${esc(name(l))}</option>`, ls = listsSorted().filter(l => l.id !== 'inbox');
+  const grp = ['encours', 'afaire', 'standby'].map(g => {           // comme « Déplacer vers » : par statut, puis par ordre alphabétique ; pas les projets clos
+    const gs = ls.filter(l => D.cats[listCat(l)] && catGrp(D.cats[listCat(l)]) === g).sort((a, b) => name(a).localeCompare(name(b), 'fr', { sensitivity: 'base', numeric: true }));
+    return gs.length ? `<optgroup label="${CAT_GRP.find(x => x[0] === g)[1]}">${gs.map(opt).join('')}</optgroup>` : '';
+  }).join('');
+  const m = openMenu(box, `<input class="nf" data-pf="t" placeholder="Nouvelle tâche" aria-label="Titre" autocomplete="off">
+    <select class="nf" data-pf="l" aria-label="Projet">${D.lists.inbox ? opt(D.lists.inbox) : '<option value="inbox">Sans projet</option>'}${grp}</select>
+    <input type="date" data-pf="d" value="${d}" aria-label="Jour">
+    <div class="pt"><select data-pf="s" data-v="${s}" aria-label="Début">${timeOpts(0, 1425, s)}</select><span>à</span><select data-pf="e" aria-label="Fin">${endOpts(s, e)}</select></div>
+    <button class="go" data-act="plan-ok">Ajouter</button>`, true, 'plan');
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Nouvelle tâche');
+  V.nw = { d, s, e }; drawNew();                                   // openMenu a refermé le menu précédent, et le créneau avec lui
+  if (wide()) beside(m, r); else m.style.top = '12px';             // téléphone : en haut, le clavier couvre le bas de l'écran
+  m.querySelector('[data-pf="t"]').focus({ preventScroll: true });
+}
+function drawNew() {
+  document.querySelectorAll('.ag-nw').forEach(x => x.remove());
+  const n = V.nw, c = n && main.querySelector(`.ag-c[data-d="${n.d}"]`); if (!c) return;
+  const el = document.createElement('div');
+  el.className = 'ag-nw' + (n.e - n.s < 30 ? ' sm' : ''); el.style.top = n.s / 60 * AH + 'px'; el.style.height = (n.e - n.s) / 60 * AH + 'px';
+  el.innerHTML = `<small>${hhmm(n.s)} – ${hhmm(n.e)}</small>`;
+  c.appendChild(el);
+}
+/* crée la tâche du panneau d'ajout, sans rendu ; faux si le panneau est fermé, sans titre ou sans jour */
+function addNew() {
+  const m = V.nw && document.querySelector('.td-menu.plan'); if (!m) return false;
+  const f = n => m.querySelector(`[data-pf="${n}"]`).value, title = f('t').trim(), d = f('d'), id = newId();
+  if (!title || !isISO(d)) return false;
+  if (f('l') === 'inbox') ensureInbox();
+  const lid = D.lists[f('l')] ? f('l') : (ensureInbox(), 'inbox');   // liste supprimée entre-temps sur un autre appareil
+  put('tasks', { id, listId: lid, parentId: null, due: null, title, done: false, order: tasksOf(lid).reduce((x, t) => Math.min(x, t.order ?? 0), 1) - 1, createdAt: Date.now() });
+  setPlan(id, d, +f('s'), +f('e'));
+  if (!main.querySelector(`.ag-c[data-d="${d}"]`)) V.ag = d;       // jour changé dans le panneau : l'Agenda s'y place
+  V.see = id;
+  return true;
 }
 /* « Ouvrir la tâche » depuis l'Agenda : page de la tâche sur téléphone ; sur ordinateur, édition dans Aujourd'hui ou dans son projet */
 function openTask(id) {
@@ -4881,7 +4947,7 @@ function viewAgenda() {
     return one ? `<button class="${cls}" data-act="ag-nav" data-v="${d}">${txt}</button>` : `<div class="${cls}">${txt}</div>`;
   }).join('');
   const hours = Array.from({ length: 23 }, (_, i) => `<span style="top:${(i + 1) * AH}px">${hhmm((i + 1) * 60)}</span>`).join('');
-  const col = d => `<div class="ag-c ${d === k ? 'now' : ''}" data-d="${d}">${agDay(d)}${d === k ? `<div class="ag-now" style="top:${agNow()}px"></div>` : ''}</div>`;
+  const col = d => `<div class="ag-c ${d === k ? 'now' : ''}" data-act="ag-add" data-d="${d}">${agDay(d)}${d === k ? `<div class="ag-now" style="top:${agNow()}px"></div>` : ''}</div>`;
   return `<header class="hdr agn"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title"><button class="tdy" data-act="ag-nav" data-v="">Aujourd’hui</button>${nav(one ? -1 : -7, 'pv', one ? 'Jour précédent' : 'Semaine précédente')}${nav(one ? 1 : 7, '', one ? 'Jour suivant' : 'Semaine suivante')}<span class="mo">${title}</span></h1></div></header>
     <div class="card ag"><div class="ag-h"><div class="ag-g"></div>${head}</div><div class="ag-s"><div class="ag-b"><div class="ag-g">${hours}</div>${days.map(col).join('')}</div></div></div>`;
 }
@@ -4900,24 +4966,35 @@ function agDay(d) {
 }
 setInterval(() => { const l = document.querySelector('.ag-now'); if (l) l.style.top = agNow() + 'px'; }, 60000);
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('ag-s')) V.agY = e.target.scrollTop; }, true);
-/* glisser dans l'Agenda : souris 5 px, doigt appui long 250 ms, comme les listes. mode : move, top (début) ou bot (fin) */
+/* glisser dans l'Agenda : souris 5 px, doigt appui long 250 ms, comme les listes. mode : move, top (début), bot (fin), ou new : plage
+   tracée à la souris dans une case vide, pour ajouter une tâche (au doigt, ce geste fait défiler la grille) */
 let AG = null;
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest && e.target.closest('#td-root .agv:not(.done)'), t = el && D.tasks[el.dataset.id];
-  if (!t || AG || (e.button !== undefined && e.button !== 0)) return;
+  if (AG || (e.button !== undefined && e.button !== 0)) return;
+  if (!t) {
+    const c = e.pointerType === 'mouse' && e.target.closest && !e.target.closest('.agv') && e.target.closest('#td-root .ag-c'); if (!c) return;
+    const s = Math.max(0, Math.min(1425, Math.floor((e.clientY - c.getBoundingClientRect().top) / AH * 60 / STEP) * STEP));
+    agBind({ el: c, touch: false, mode: 'new', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, s0: s, e0: s + STEP, s, e: s + STEP, d: c.dataset.d, grab: 0, sc: c.closest('.ag-s'), lifted: false, timer: 0, raf: 0, v: 0 });
+    return;
+  }
   const r = el.getBoundingClientRect(), touch = e.pointerType !== 'mouse', hz = Math.min(touch ? 14 : 7, r.height / 4), sl = slot(t);
-  const g = AG = { el, id: t.id, touch, mode: e.clientY - r.top < hz ? 'top' : r.bottom - e.clientY < hz ? 'bot' : 'move', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY,
-    s0: sl.s, e0: sl.e, s: sl.s, e: sl.e, d0: t.due, d: t.due, grab: (e.clientY - r.top) / AH * 60, sc: el.closest('.ag-s'), lifted: false, timer: 0, raf: 0, v: 0 };
+  agBind({ el, id: t.id, touch, mode: e.clientY - r.top < hz ? 'top' : r.bottom - e.clientY < hz ? 'bot' : 'move', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY,
+    s0: sl.s, e0: sl.e, s: sl.s, e: sl.e, d0: t.due, d: t.due, grab: (e.clientY - r.top) / AH * 60, sc: el.closest('.ag-s'), lifted: false, timer: 0, raf: 0, v: 0 });
+  if (touch) AG.timer = setTimeout(agLift, 250);
+});
+function agBind(g) {
+  AG = g;
   g.onMove = agMove; g.onUp = () => agEnd(false); g.onCancel = () => agEnd(true); g.onCtx = ev => ev.preventDefault();
   g.onClick = ev => { ev.stopPropagation(); ev.preventDefault(); };
   document.addEventListener('pointermove', g.onMove); document.addEventListener('pointerup', g.onUp);
   document.addEventListener('pointercancel', g.onCancel); document.addEventListener('contextmenu', g.onCtx);
-  if (touch) g.timer = setTimeout(agLift, 250);
-});
+}
 function agLift() {
   const g = AG; if (!g || g.lifted) return;
   if (!g.el.isConnected) return agEnd(true);
-  closeMenu(); g.lifted = true; g.timer = 0;
+  addNew(); closeMenu(); g.lifted = true; g.timer = 0;
+  if (g.mode === 'new') { V.nw = { d: g.d, s: g.s0, e: g.e0 }; drawNew(); g.el = main.querySelector('.ag-nw'); V.nw = null; }
   // mesures prises une seule fois : les relire à chaque image obligerait le navigateur à refaire la mise en page
   const r = g.el.getBoundingClientRect(), sr = g.sc.getBoundingClientRect();
   g.cols = [...g.sc.querySelectorAll('.ag-c')].map(el => { const b = el.getBoundingClientRect(); return { el, l: b.left, r: b.right, t: b.top }; });
@@ -4956,7 +5033,9 @@ function agUpdate() {
   const snap = n => Math.round(n / STEP) * STEP, lim = (n, a, b) => Math.max(a, Math.min(b, n));
   const at = (g.y - g.top0 + g.sc.scrollTop) / AH * 60 - g.grab;
   let p = g.s0, q = g.e0, dx = 0;
-  if (g.mode === 'top') { p = lim(at, 0, g.e0 - STEP); g.s = lim(snap(at), 0, g.e0 - STEP); }
+  if (g.mode === 'new') {                                          // du quart d'heure pressé au pointeur, vers le bas ou vers le haut
+    p = lim(at, 0, g.s0); q = lim(at, g.e0, 1440); g.s = lim(Math.floor(at / STEP) * STEP, 0, g.s0); g.e = lim(snap(at), g.e0, 1440);
+  } else if (g.mode === 'top') { p = lim(at, 0, g.e0 - STEP); g.s = lim(snap(at), 0, g.e0 - STEP); }
   else if (g.mode === 'bot') { q = lim(at + dur, g.s0 + STEP, 1440); g.e = lim(snap(at + dur), g.s0 + STEP, 1440); }
   else {
     p = lim(at, 0, 1440 - dur); q = p + dur; g.s = lim(snap(at), 0, 1440 - dur); g.e = g.s + dur;
@@ -4966,7 +5045,7 @@ function agUpdate() {
     g.gh.style.transform = `translateY(${px(g.s)}px)`;
   }
   g.el.style.transform = `translate(${dx}px,${px(p - g.s0)}px)`;
-  if (g.mode !== 'move') { g.el.style.height = px(q - p) + 'px'; g.el.classList.toggle('sm', g.e - g.s < 45); }
+  if (g.mode !== 'move') { g.el.style.height = px(q - p) + 'px'; g.el.classList.toggle('sm', g.e - g.s < (g.mode === 'new' ? 30 : 45)); }
   const lab = hhmm(g.s) + ' – ' + hhmm(g.e); if (g.small.textContent !== lab) g.small.textContent = lab;
 }
 /* après le rendu, chaque tâche de la grille glisse de son ancienne place à la nouvelle : celle qu'on lâche, et ses voisines qui s'écartent */
@@ -4990,6 +5069,7 @@ function agEnd(cancelled) {
   if (!g.lifted) return;
   setTimeout(() => document.removeEventListener('click', g.onClick, true), 350);
   document.body.classList.remove('td-dragging', 'td-resize');
+  if (g.mode === 'new') { rr(); if (!cancelled) openNew(g.d, g.s, g.e); return; }
   const old = new Map([...main.querySelectorAll('.agv')].map(el => [el.dataset.id, el.getBoundingClientRect()]));
   if (!cancelled && (g.s !== g.s0 || g.e !== g.e0 || g.d !== g.d0)) setPlan(g.id, g.d, g.s, g.e);
   rr(); agSettle(g.id, old);
