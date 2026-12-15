@@ -978,10 +978,6 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 .td .done>.ck{background:var(--sage);border-color:var(--sage);color:#fff}
 .td .done>.ck svg{opacity:1;transform:none}
 .td .ck:active{transform:scale(.88)}
-.td .wait>.ck{border-style:dashed;color:var(--muted)}   /* tâche « en attente » : pause grisée */
-.td .wait>.ck svg{opacity:1;transform:none;width:11px;height:11px}
-.td .row.wait .tx{color:var(--muted)}
-.td .row.prog>.ck{border-color:var(--star);background:linear-gradient(90deg,transparent 50%,color-mix(in srgb,var(--star) 40%,transparent) 50%)}   /* tâche « en cours » : rond bleu à moitié plein */
 .td .add{display:flex;align-items:center;gap:12px;padding:4px 16px;min-height:46px;color:var(--muted)}
 .td .add .plus{width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--star)}
 .td .add input{flex:1;border:0;background:none;outline:none;min-height:40px;font-size:15px}
@@ -990,7 +986,7 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 .td .fold svg{transition:transform .2s}.td .fold.open svg{transform:rotate(90deg)}
 /* Glisser-déposer maison (pointer events, voir dragDown et sortDown) */
 .td .trow,.td .srow,.ncat{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.td .trow[data-depth="1"],.td .twait .row[data-depth="1"]{padding-left:46px}
+.td .trow[data-depth="1"]{padding-left:46px}
 .td .trow{touch-action:pan-y}
 .td .tmain>.card{margin-top:14px}
 .td .lcard .rows{min-height:8px}
@@ -1009,8 +1005,6 @@ body.td-dragging,body.td-dragging *{cursor:grabbing!important}
 .td .meta .due{color:var(--accent-ink);font-weight:700}
 .td .meta .due.late{color:var(--danger)}
 .td .meta .pj{font-weight:700;color:var(--accent-ink)}
-.td .meta .prg{font-weight:700;color:var(--star)}
-.td .meta .who{font-weight:700;color:var(--text-body);background:var(--surface2);border-radius:99px;padding:1px 8px}
 .td .meta .dl svg{width:12px;height:12px;vertical-align:-1px;margin-right:3px}
 .td .row .ibtn.star{width:30px;margin-right:-14px;color:color-mix(in srgb,var(--faint) 70%,var(--surface))}
 .td .ibtn.star.on{color:var(--star)}
@@ -1031,7 +1025,6 @@ body.td-dragging,body.td-dragging *{cursor:grabbing!important}
 .td .tin .ed-note{margin-top:0;color:var(--text)}
 .td .tin-p{margin-top:10px;align-items:center}
 .td .tin .pill{height:28px;padding:0 10px;font-size:12px;cursor:pointer}
-.td .tin .pill.d{width:28px;padding:0}
 .td .tin .tp-x{width:26px;height:26px;margin-left:-4px}
 .td .tin .tp-x svg{width:14px;height:14px}
 .td .pills{display:flex;flex-wrap:wrap;gap:6px}
@@ -1040,8 +1033,6 @@ body.td-dragging,body.td-dragging *{cursor:grabbing!important}
 .td .pill.on{background:var(--accent);color:#fff}
 .td .pill.has{color:var(--text)}
 .td .pill.late{color:var(--danger)}
-.td .pill.d{width:32px;padding:0;justify-content:center}
-.td .pill.nic svg,.td .tp-line [data-act="who-pick"] svg{display:none}
 /* page d'une tâche (taskPage), comme Google Tasks : plein écran sur téléphone */
 body.td-tpopen{overflow:hidden}
 body.td-tpopen #td-fab{display:none!important}
@@ -1066,7 +1057,6 @@ body.td-tpopen #td-fab{display:none!important}
 .td .tp-line .pill.on{background:var(--accent);color:#fff}
 .td .tp-line .pill.late{color:var(--danger)}
 .td .tp-line .tp-x{width:34px;height:34px;margin-left:-6px}
-.td .tp-wheel{padding-left:38px}
 .td .tp-subs{flex:1;min-width:0}
 .td .tp-sub{display:flex;align-items:center;gap:12px;min-height:40px}
 .td .tp-sub .tp-st{flex:1;min-width:0;text-align:left;font-size:15px;padding:8px 0;overflow-wrap:anywhere}
@@ -1080,21 +1070,7 @@ body.td-tpopen #td-fab{display:none!important}
 .td .dpick{position:relative;cursor:pointer}
 .td .dpick input{position:absolute;left:0;bottom:0;width:100%;height:100%;opacity:0;pointer-events:none;border:0;padding:0}
 .td .row.tsel{background:var(--surface2)}
-/* heure en roulettes (wheelHtml) : 5 lignes de 36 px, la ligne du milieu sur le bandeau .wband */
-.td .wbtn{font-variant-numeric:tabular-nums}
-.td .wheel{margin-top:10px;max-width:320px}
-.td .wcols{position:relative;display:flex;justify-content:center;align-items:center;gap:2px;height:180px;background:var(--surface-card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.td .wband{position:absolute;left:10px;right:10px;top:72px;height:36px;border-radius:10px;background:var(--accent-soft);pointer-events:none}
-.td .wcol{position:relative;width:76px;height:180px;box-sizing:border-box;padding:72px 0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent)}
-.td .wcol::-webkit-scrollbar{display:none}
-.td .wi{height:36px;line-height:36px;text-align:center;scroll-snap-align:center;font-size:20px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;cursor:pointer;user-select:none}
-.td .wi.on{color:var(--text);font-weight:800}
-.td .wsep{position:relative;font-size:20px;font-weight:800;color:var(--text)}
-.td .wfoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
-/* Titres de bloc, compteur du jour */
-.td .ttl{display:flex;align-items:center;gap:8px;margin:22px 6px 0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.td .ttl .n{margin-left:auto;letter-spacing:0}
-.td .ttl+.card{margin-top:8px}
+/* Compteur du jour */
 .td .sum{display:flex;align-items:center;gap:12px;margin:6px 6px 0;font-size:13px;font-weight:700;color:var(--muted)}
 .td .pbar{flex:1;height:6px;border-radius:99px;background:var(--surface2);overflow:hidden}
 .td .pbar b{display:block;height:100%;background:var(--sage);border-radius:99px;transition:width .35s}
@@ -1112,7 +1088,7 @@ body.td-tpopen #td-fab{display:none!important}
 .td .lcol.srow .lhead{cursor:grab}
 .td .newl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:18px;border:1.5px dashed var(--border-default);border-radius:var(--r);color:var(--muted);font-weight:700}
 .td .newl:hover{background:var(--deep-blue-50);color:var(--accent-ink);border-color:var(--deep-blue-200)}
-/* Menus flottants (⋮ d'une tâche, catégories, personne, « Ajouter dans ») */
+/* Menus flottants (⋮ d'une tâche, catégories, « Programmer », « Ajouter dans ») */
 .td-menu{position:fixed;z-index:300;min-width:220px;max-width:calc(100vw - 24px);max-height:min(70vh,520px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--shadow-lift);padding:6px 0;animation:tdfade .12s;font-size:14px}
 .td-menu .ms{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 16px 2px}
 .td-menu [hidden]{display:none!important}
@@ -1140,10 +1116,8 @@ body.td-tpopen #td-fab{display:none!important}
 .td .field:focus{border-color:var(--ekopak-light-blue);box-shadow:var(--pl-ring)}
 .td label.lab{display:block;margin:16px 4px 6px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .td select.field{font-weight:600;appearance:none;-webkit-appearance:none;padding-right:40px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7689' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
-/* Aujourd'hui en une colonne ; panneau « En attente » à droite ; projets en colonnes */
+/* Aujourd'hui en une colonne ; projets en colonnes */
 .td .today{max-width:720px}
-.td .today.has-side{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
-.td .tside .ttl{margin-top:34px}
 .td .lgrid{column-width:300px;column-gap:24px;padding-top:14px}   /* colonnes : chaque projet sous le précédent, sans trou de rangée */
 .td .lgrid>.lcol,.td .lgrid>.newl,.td .lgrid>.drag-ph,.td .lgrid>.card{break-inside:avoid;margin:0 0 14px}
 .td .lgrid>.newl{min-height:56px}
@@ -1169,6 +1143,54 @@ body.td-tpopen #td-fab{display:none!important}
 .td .ptd .sec-h{color:var(--star)}
 .td .ptd .sec-h svg{width:15px;height:15px;fill:currentColor}
 .td .ptd .card{border-color:#cfe6f7}
+/* Agenda (viewAgenda) : semaine sur ordinateur, un jour sur téléphone ; 56 px par heure (AH) */
+#td-root.ag-on{max-width:none;height:100vh;display:flex;flex-direction:column;padding-bottom:20px}
+.td .hdr.agn{padding-bottom:14px}
+.td .hdr.agn .hd-title{display:flex;align-items:center;gap:10px;font-size:24px}
+.td .agn .mo::first-letter{text-transform:uppercase}
+.td .agn .mo{display:inline-block}
+.td .agn .ibtn{width:34px;height:34px;margin:0;color:var(--text)}
+.td .agn .ibtn.pv svg{transform:rotate(180deg)}
+.td .agn .tdy{height:34px;padding:0 14px;border:1px solid var(--border-default);border-radius:99px;background:var(--surface);font-size:13px;font-weight:700;letter-spacing:0}
+.td .card.ag{flex:1;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.td .ag-h{display:flex;flex:none;overflow:hidden;scrollbar-gutter:stable;border-bottom:1px solid var(--line)}
+.td .ag-g{width:52px;flex:none;position:relative}
+.td .ag-d{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.td .ag-d b{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;letter-spacing:0;color:var(--text)}
+.td .ag-d.now{color:var(--accent-ink)}
+.td .ag-d.now b{background:var(--accent);color:#fff}
+.td .ag-s{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+.td .ag-b{display:flex;position:relative;height:1344px}
+.td .ag-g span{position:absolute;right:8px;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.td .ag-c{flex:1;min-width:0;position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 56px)}
+.td .ag-c.now{background-color:color-mix(in srgb,var(--deep-blue-50) 45%,transparent)}
+.td .ag-now{position:absolute;left:0;right:0;height:2px;background:var(--danger);z-index:0;pointer-events:none}
+.td .ag-now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--danger)}
+.td .agv{position:absolute;box-sizing:border-box;overflow:hidden;padding:4px 7px;border-radius:7px;border:1px solid var(--surface);background:var(--accent);color:#fff;font-size:12px;line-height:1.25;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;z-index:1}
+.td .agv b{display:block;font-weight:700;overflow-wrap:break-word;hyphens:auto}
+.td .agv small{display:block;font-size:11px;font-weight:600;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.td .agv.sm{display:flex;gap:6px;align-items:center;padding:0 7px;white-space:nowrap}
+.td .agv.sm b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:1}
+.td .agv.sm small{flex:none;font-size:10px;line-height:1}
+.td .agv.done{background:var(--deep-blue-100);color:var(--muted);cursor:pointer}
+.td .agv.done b{text-decoration:line-through}
+.td .agv:not(.done)::before,.td .agv:not(.done)::after{content:"";position:absolute;left:0;right:0;height:min(7px,25%);cursor:ns-resize}
+.td .agv::before{top:0}
+.td .agv::after{bottom:0}
+.td .agv.lift{z-index:5;box-shadow:var(--shadow-lift);opacity:.94}
+body.td-resize,body.td-resize *{cursor:ns-resize!important}
+/* Panneau « Programmer » (openPlan) */
+.td .pill.has.late{color:var(--danger)}
+.td-menu.plan{width:290px;box-sizing:border-box;padding:14px 16px 8px;max-height:none}
+.td-menu.plan .ms{padding:0 0 8px}
+.td-menu.plan h3{margin:0;font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.td-menu.plan h3+small{display:block;margin:2px 0 12px;font-size:12px;color:var(--muted)}
+.td-menu.plan input,.td-menu.plan select{box-sizing:border-box;width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid var(--border-default);border-radius:10px;background:var(--surface);font:inherit;font-weight:600;color:var(--text);outline:none}
+.td-menu.plan input:focus,.td-menu.plan select:focus{border-color:var(--ekopak-light-blue);box-shadow:var(--pl-ring)}
+.td-menu.plan .pt{display:grid;grid-template-columns:2fr auto 3fr;align-items:center;gap:8px;margin:8px 0 12px;color:var(--muted)}
+.td-menu.plan button{margin:0 -16px;width:calc(100% + 32px)}
+.td-menu.plan button.go{justify-content:center;width:100%;margin:0 0 8px;height:40px;padding:0;border-radius:99px;background:var(--accent);color:#fff;font-weight:700}
+.td-menu.plan button.go:hover{background:var(--ekopak-dark-blue)}
 @media(hover:hover){.td .row:not(.tedit):hover{background:color-mix(in srgb,var(--surface2) 45%,var(--surface))}}
 /* Barre latérale : marque et date, catégories sous l'onglet Projet (visibles seulement en barre large, 1024 px et plus) */
 .sb-head{display:contents}
@@ -1285,11 +1307,20 @@ body.td-tpopen #td-fab{display:none!important}
   #td-root{padding:0 14px 120px}
   .td .hdr{padding-top:16px}
   .td .hd-title,.td .hdr.cat .hd-title{font-size:23px}
-  .td .today.has-side{display:block}
   .td .lgrid{column-width:auto;padding-top:0}
   .td .lgrid>.lcol,.td .lgrid>.newl,.td .lgrid>.card,.td .lgrid>.ptd{margin:18px 0 0}
   .td .board{grid-template-columns:minmax(0,1fr);gap:12px;padding-top:6px}
   .td .pcol{min-height:0}
+  #td-root.ag-on{height:calc(100vh - 63px);height:calc(100dvh - var(--tabbar-h));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  .main.main-td:has(.ag-on){min-height:0}
+  .td .hdr.agn .hd-sub{display:none}
+  .td .hdr.agn .hd-title{font-size:19px;gap:4px}
+  .td .ag-h .ag-g{display:none}
+  .td .ag-h{scrollbar-gutter:auto}
+  .td .ag-d b{width:30px;height:30px;font-size:15px}
+  .td .ag-d.now:not(.sel) b{background:none;color:var(--accent-ink)}
+  .td .ag-d.sel:not(.now) b{background:var(--accent-soft);color:var(--accent-ink)}
+  .td-menu.plan select{font-size:16px}
   .td input,.td textarea,.td select,.td-menu input{font-size:16px!important}
   .td .byfab:not(.open){display:none!important}
   #td-fab{display:flex;position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;width:52px;height:52px;border-radius:16px;background:var(--ekopak-deep-blue);color:#fff;box-shadow:var(--shadow-brand);align-items:center;justify-content:center;border:0;cursor:pointer}
@@ -1655,7 +1686,7 @@ function rA(a,pid,o){
   </div></div>`}
 
 /* ── Render ── */
-const SB_ICONS={tdToday:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,tdTasks:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>`,planning:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3.5h7M2 8h11M2 12.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,global:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3h12M2 6.5h12M2 10h12M2 13.5h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>`,done:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.5 3.5L13 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,time:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.5V8l2.5 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`,trash:`<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 4h10M5.5 4V3a1 1 0 011-1h3a1 1 0 011 1v1M6.5 7v4M9.5 7v4M4.5 4l.5 9a1 1 0 001 1h4a1 1 0 001-1l.5-9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,crm:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 4h12v8a1 1 0 01-1 1H3a1 1 0 01-1-1V4z" stroke="currentColor" stroke-width="1.2"/><path d="M2 4l6-2 6 2" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 7h6M5 9.5h4" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>`,price:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8.5V3a1 1 0 011-1h5.5L14 7.5l-5.5 5.5L2 8.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="5.5" cy="5.5" r="1.1" fill="currentColor"/></svg>`,flux:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M9 1.5L3 9h4l-1 5.5L13 7H9l1-5.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>`,today:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5l1.76 3.57 3.94.57-2.85 2.78.67 3.92L8 10.56l-3.52 1.85.67-3.92L2.3 5.64l3.94-.57z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+const SB_ICONS={tdToday:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,tdAgenda:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8V6M16 2.8V6"/></svg>`,tdTasks:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>`,planning:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3.5h7M2 8h11M2 12.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,global:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3h12M2 6.5h12M2 10h12M2 13.5h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>`,done:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.5 3.5L13 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,time:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.5V8l2.5 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`,trash:`<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 4h10M5.5 4V3a1 1 0 011-1h3a1 1 0 011 1v1M6.5 7v4M9.5 7v4M4.5 4l.5 9a1 1 0 001 1h4a1 1 0 001-1l.5-9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,crm:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 4h12v8a1 1 0 01-1 1H3a1 1 0 01-1-1V4z" stroke="currentColor" stroke-width="1.2"/><path d="M2 4l6-2 6 2" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 7h6M5 9.5h4" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>`,price:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8.5V3a1 1 0 011-1h5.5L14 7.5l-5.5 5.5L2 8.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="5.5" cy="5.5" r="1.1" fill="currentColor"/></svg>`,flux:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M9 1.5L3 9h4l-1 5.5L13 7H9l1-5.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>`,today:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5l1.76 3.57 3.94.57-2.85 2.78.67 3.92L8 10.56l-3.52 1.85.67-3.92L2.3 5.64l3.94-.57z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
   install:`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v7M5.2 6.4L8 9.2l2.8-2.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 10.5v2a1 1 0 001 1h9a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`};
 const SB_LOGO=`<svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3C12 3 5.5 10.4 5.5 15.5a6.5 6.5 0 0 0 13 0C18.5 10.4 12 3 12 3z" fill="#eaf7fe"/><path d="M9.4 14.6c.15 1.7 1.35 3 3.05 3.25" fill="none" stroke="#81d0f5" stroke-width="1.4" stroke-linecap="round"/></svg>`;
 function render(){
@@ -1663,7 +1694,7 @@ function render(){
   /* Sidebar */
   // Onglet Temps désactivé (août 2026) — pour le réactiver : remettre {k:"time",l:"Temps",i:SB_ICONS.time} ci-dessous et retirer "time" de la redirection plus bas. rTS, le CSS et S.timesheet sont conservés intacts.
   // Onglet Prix désactivé (août 2026, base de prix migrée vers le coffre Obsidian) — pour le réactiver : remettre {k:"price",l:"Prix",i:SB_ICONS.price} ci-dessous et retirer "price" de la redirection plus bas. rPL, les helpers pl*, le CSS et S.priceLib sont conservés intacts.
-  const tabs=[{k:"today",l:"Aujourd'hui",i:SB_ICONS.tdToday},{k:"tasks",l:"Projet",i:SB_ICONS.tdTasks},{k:"crm",l:"Fournisseurs",i:SB_ICONS.crm}];
+  const tabs=[{k:"today",l:"Aujourd'hui",i:SB_ICONS.tdToday},{k:"agenda",l:"Agenda",i:SB_ICONS.tdAgenda},{k:"tasks",l:"Projet",i:SB_ICONS.tdTasks},{k:"crm",l:"Fournisseurs",i:SB_ICONS.crm}];
   const _td=typeof TD!=='undefined';
   let sb=`<div class="sidebar"><div class="sb-head"><div class="sb-logo" title="MyTodo">${SB_LOGO}</div><div class="sb-brand">MyTodo<small>${_td?esc(TD.dateLabel()):""}</small></div></div>`;
   tabs.forEach(t=>{sb+=`<button class="sb-btn ${S.tab===t.k?"on":""}" onclick="sT('${t.k}')">${t.i}<span>${t.l}</span></button>`;if(t.k==="tasks"&&_td)sb+=TD.navCats()});
@@ -1679,7 +1710,7 @@ function render(){
   let h="";
   // Onglets Aujourd'hui (« today ») et Projet (« tasks ») : module TD, repris de Habit (nov. 2026). Les anciens écrans Projet (« flux ») et Planning (« planning ») ont été supprimés ; « time » (Temps) et « price » (Prix) restent masqués, code conservé.
   if(S.tab==="projects"||S.tab==="global"||S.tab==="done"||S.tab==="flux"||S.tab==="planning"||S.tab==="feedback"||S.tab==="time"||S.tab==="price"||S.tab==="projets")S.tab="today";
-  const _tdTab=S.tab==="today"||S.tab==="tasks";
+  const _tdTab=S.tab==="today"||S.tab==="agenda"||S.tab==="tasks";
   if(S.tab==="time")h+=rTS();else if(S.tab==="crm")h+=rCRM();else if(S.tab==="price")h+=rPL();else if(_tdTab)h+=`<div id="td-root" class="td"></div>`;else h+=rTR();
   const mainCls=(S.tab==="price"||S.tab==="time"||S.tab==="crm"||S.tab==="trash")?"main main-wide":(_tdTab?"main main-td":"main");
   /* Focus capture pour les comboboxes pl-combo-* (filtres toolbar) */
@@ -3612,7 +3643,6 @@ const IC = {
   plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   more: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="18.5" r="1.8"/></svg>',
   chev: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
-  pause: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 7v10M15 7v10"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   down: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
   star: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.2l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6-4.3-4.2 6-.9z"/></svg>',
@@ -3620,23 +3650,19 @@ const IC = {
   arrow: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4.5M10.5 5.5L4 12l6.5 6.5"/></svg>',
   lines: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
   subarrow: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v9.5h13M15 9.5l4 4-4 4"/></svg>',
-  clock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   find: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
-  today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-  tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>',
-  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
-  prog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
   move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
   grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
   starf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6-4.3-4.2 6-.9z"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8V6M16 2.8V6"/></svg>',
   board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="9.75" y="4" width="4.5" height="11" rx="1.2"/><rect x="16" y="4" width="4.5" height="7" rx="1.2"/></svg>',
 };
 
 /* ───────────── État ───────────── */
 const D = new Proxy({}, { get: (_, k) => S.td[k] });          // D.tasks, D.lists, D.cats : toujours le S.td courant (remplacé à chaque chargement cloud)
-const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, wheel: null, all: false, chain: null };   // état de vue, non persisté, sauf la catégorie choisie ; all : page « Tous les projets » à la place du projet ; chain : sous-tâche en cours de saisie enchaînée (addSub)
+const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, all: false, chain: null, ag: null, agY: null };   // état de vue, non persisté, sauf la catégorie choisie ; all : page « Tous les projets » à la place du projet ; chain : sous-tâche en cours de saisie enchaînée (addSub) ; ag : jour affiché dans l'Agenda (null = aujourd'hui), agY : son défilement
 try { V.cat = localStorage.getItem('mytodo-cat') || ''; } catch (e) {}
-const tab = () => S.tab === 'tasks' ? 'tasks' : 'today';
+const tab = () => S.tab === 'tasks' || S.tab === 'agenda' ? S.tab : 'today';
 const M = () => document.getElementById('td-root');
 const main = { querySelector: s => { const r = M(); return r ? r.querySelector(s) : null; }, querySelectorAll: s => { const r = M(); return r ? r.querySelectorAll(s) : []; }, contains: el => { const r = M(); return !!r && r.contains(el); } };
 const inTd = el => !!(el && el.closest && el.closest('.td, .td-menu, .ncats, #td-fab'));
@@ -3664,7 +3690,6 @@ const curCat = () => D.cats[V.cat] ? V.cat : (catsSorted()[0]?.id || '');
 const tasksOf = (listId, parentId = null) => sorted(Object.values(D.tasks).filter(t => t.listId === listId && (t.parentId || null) === parentId));
 const nextOrder = arr => arr.reduce((m, x) => Math.max(m, x.order ?? 0), 0) + 1;
 const listLabel = l => l.title || 'Sans nom';
-const people = () => [...new Set([...(D.people || []), ...Object.values(D.tasks).map(t => t.who).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
 
 /* ───────────── Données : garde-fous et migration ─────────────
    ensure() est appelé par migrateData() après chaque chargement (cloud, cache, rechargement d'un autre appareil). */
@@ -3679,6 +3704,9 @@ function ensure() {
     ch = true;
   }
   ['cats', 'lists', 'tasks'].forEach(k => { if (!ok(S.td[k])) { S.td[k] = {}; ch = true; } });
+  // 15 déc. 2026 : « En attente », « En cours » et « Personne » retirés à la demande de Romain. Les champs wait, prog et who des tâches
+  // restent en base, plus lus ; une seule fois, la date de relance devient la date de la tâche, pour qu'elle revienne ce jour-là
+  if (S.td.mig < 2) { Object.values(S.td.tasks).forEach(t => { if (!t.done && isISO(t.wait) && t.wait !== FOREVER && (!t.due || t.wait > t.due)) t.due = t.wait; }); S.td.mig = 2; ch = true; }
   if (!Array.isArray(S.td.people)) { S.td.people = []; ch = true; }
   if (!catsSorted().length) { S.td.cats.general = { id: 'general', title: 'Général', order: 1, createdAt: Date.now() }; ch = true; }
   const c0 = catsSorted()[0].id;
@@ -3730,15 +3758,15 @@ let refocus = null;
 
 function render(cascade) {
   const root = M(); if (!root || !S.td) return;
-  if (DR || SR) { renderQueued = true; return; }           // jamais de rendu pendant un glisser
+  if (DR || SR || AG) { renderQueued = true; return; }           // jamais de rendu pendant un glisser
   // champ retiré par innerHTML : son change (valeur modifiée) part au blur, pendant le rendu ; le rendu qu'il demande attend la fin
-  if (inRender) { renderQueued = true; setTimeout(() => { if (renderQueued && !DR && !SR) render(false); }, 0); return; }
+  if (inRender) { renderQueued = true; setTimeout(() => { if (renderQueued && !DR && !SR && !AG) render(false); }, 0); return; }
   renderQueued = false;
   flushEdit();                                             // une saisie en attente est enregistrée avant que son champ disparaisse
   if (V.edit && !D.tasks[V.edit]) V.edit = null;          // tâche supprimée (autre appareil) pendant son édition
   const tb = tab(), isCat = tb === 'tasks';
   const all = isCat && V.all;
-  const view = () => `<header class="hdr${isCat ? ' cat' : ''}"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title c">${all ? 'Tous les projets' : isCat ? catHead() : 'Aujourd’hui'}</h1></div></header>` + (tb === 'today' ? viewToday() : all ? viewAll() : viewTasks());
+  const view = () => tb === 'agenda' ? viewAgenda() : `<header class="hdr${isCat ? ' cat' : ''}"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title c">${all ? 'Tous les projets' : isCat ? catHead() : 'Aujourd’hui'}</h1></div></header>` + (tb === 'today' ? viewToday() : all ? viewAll() : viewTasks());
   INL = wide();                                            // ordinateur : la tâche ouverte s'édite sur place, dans sa ligne (taskInline)
   let html = view();
   // ordinateur : la ligne de la tâche ouverte n'est plus à l'écran (datée d'aujourd'hui depuis l'onglet Projet, terminées repliées) : l'édition se referme
@@ -3752,11 +3780,12 @@ function render(cascade) {
   // bouton + du téléphone (masqué sur ordinateur, où les champs « Ajouter » restent)
   let fab = $('#td-fab');
   if (!fab) { fab = document.createElement('button'); fab.id = 'td-fab'; fab.dataset.act = 'fab'; fab.innerHTML = IC.plus; fab.setAttribute('aria-label', 'Nouvelle tâche'); document.body.appendChild(fab); }
-  fab.hidden = false;
+  fab.hidden = tb === 'agenda';
   root.classList.toggle('cas', !!cascade);
   if (cascade) [...root.querySelectorAll('.c')].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 14)));
   root.querySelectorAll('textarea').forEach(autoGrow);
-  root.querySelectorAll('.wheel').forEach(initWheel);
+  root.classList.toggle('ag-on', tb === 'agenda');
+  const sc = root.querySelector('.ag-s'); if (sc) sc.scrollTop = V.agY ?? AH * 7.5;   // première ouverture : 7 h 30 en haut
   if (refocus) { const el = root.querySelector(refocus); refocus = null; if (el) el.focus(); }
 }
 /* après un glisser ou une saisie : le rendu complet de l'application s'il a été retenu entre-temps (synchro), sinon celui de l'onglet */
@@ -3773,29 +3802,17 @@ function leave() {
   document.body.classList.remove('td-tpopen');
   const fab = $('#td-fab'); if (fab) fab.hidden = true;
 }
-/* rendu demandé par la synchro (données d'un autre appareil) : différé pendant un glisser, une saisie ou une roulette d'heure ouverte */
+/* rendu demandé par la synchro (données d'un autre appareil) : différé pendant un glisser ou une saisie */
 function syncRender() {
   const ae = document.activeElement;
-  if (M() && (DR || SR || V.wheel || (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && main.contains(ae) && (ae.value || V.edit)))) { outerQueued = renderQueued = true; return; }
+  if (M() && (DR || SR || AG || (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && main.contains(ae) && (ae.value || V.edit)))) { outerQueued = renderQueued = true; return; }
   window.render();
 }
-document.addEventListener('focusout', () => setTimeout(() => { if (renderQueued && !DR && !SR && !V.wheel) rr(); }, 0));
+document.addEventListener('focusout', () => setTimeout(() => { if (renderQueued && !DR && !SR && !AG) rr(); }, 0));
 
 /* ── Aujourd'hui ── */
-/* une seule carte : les tâches du jour dans l'ordre choisi au glisser (tord 1..n, propre à Aujourd'hui). Une arrivée (tâche créée
-   ici ou étoilée) prend tord = -Date.now() : en tête, la plus récente d'abord. Sans tord : tout en haut, dans l'ordre de l'onglet Projet */
-function todayItems(k = dkey()) {
-  const ts = tasksToday(k), ids = new Set(ts.map(t => t.id));
-  // en attente : panneau « En attente » à côté de la journée ; une tâche principale y va avec ses sous-tâches,
-  // une sous-tâche en attente quitte le bloc de son parent et y a sa ligne propre
-  const tops = ts.filter(t => !(t.parentId && ids.has(t.parentId))), wait = tops.filter(t => isWait(t, k));
-  const its = tops.filter(t => !isWait(t, k)).map(t => ({ t }));
-  its.forEach(x => { if (!x.t.parentId) tasksOf(x.t.listId, x.t.id).forEach(c => { if (isWait(c, k) && !ids.has(c.id)) wait.push(c); }); });
-  its.forEach((x, i) => { x.n = i; x.o = x.t.tord; });
-  its.sort((a, b) => (a.o ?? -Infinity) - (b.o ?? -Infinity) || a.n - b.n);   // sans tord (arrivée récente) : en tête
-  return { its, ts, wait };
-}
-/* lignes principales d'Aujourd'hui dans l'ordre affiché (tord), tâches en attente comprises */
+/* Aujourd'hui, une seule carte : lignes principales dans l'ordre choisi au glisser (tord 1..n). Une arrivée (tâche créée ici ou étoilée)
+   prend tord = -Date.now() : en tête, la plus récente d'abord. Sans tord : tout en haut, dans l'ordre de l'onglet Projet */
 function todayTops() {
   const ts = tasksToday(), ids = new Set(ts.map(t => t.id));
   return ts.filter(t => !(t.parentId && ids.has(t.parentId))).map((t, n) => ({ t, n }))
@@ -3812,65 +3829,27 @@ function rankToday(id, refId, after) {
    première à heure plus tardive ; tord renuméroté de 1 à n. Ensuite le glisser reste libre. Sans autre tâche à heure : rang inchangé */
 function placeByTime(id) {
   const x = D.tasks[id]; if (!x || !x.time) return;
-  const { its } = todayItems(), me = its.find(it => it.t === x); if (!me) return;   // pas dans la journée (sous-tâche d'un bloc, autre jour)
-  const rest = its.filter(it => it !== me), tm = it => it.t.time || '';
+  const its = todayTops(); if (!its.includes(x)) return;            // pas dans la journée (sous-tâche d'un bloc, autre jour)
+  const rest = its.filter(t => t !== x), tm = t => t.time || '';
   let at = -1; rest.forEach((it, i) => { if (tm(it) && tm(it) <= x.time) at = i + 1; });
   if (at < 0) at = rest.findIndex(it => tm(it) > x.time);
   if (at < 0) return;
-  rest.splice(at, 0, me);
-  rest.forEach((it, i) => { if (it.t.tord !== i + 1) put('tasks', { ...it.t, tord: i + 1 }); });
-}
-/* heure en roulettes, comme l'iPhone (V.wheel = { id }) : heures 0 à 23, minutes de 5 en 5, défilement aimanté (scroll-snap),
-   ligne du milieu = valeur. « OK » enregistre, « Effacer » retire l'heure ; refermer autrement n'enregistre que si une roulette a été touchée */
-const WH = 36, MSTEP = 5;
-const wheelOn = id => !!V.wheel && V.wheel.id === id;
-function wheelHtml(val) {
-  let h = new Date().getHours() + 1, m = 0;                        // sans heure : l'heure pleine qui vient
-  if (val) [h, m] = val.split(':').map(Number);
-  const col = (w, n, step, cur) => `<div class="wcol" data-w="${w}" data-cur="${Math.round(cur / step) % n}">${Array.from({ length: n }, (_, i) => `<div class="wi" data-act="wheel-pick" data-i="${i}">${String(i * step).padStart(2, '0')}</div>`).join('')}</div>`;
-  return `<div class="wheel"><div class="wcols"><div class="wband"></div>${col('h', 24, 1, h % 24)}<span class="wsep">:</span>${col('m', 60 / MSTEP, MSTEP, m)}</div>
-    <div class="wfoot"><button class="link mute" data-act="wheel-clear">Effacer</button><button class="btn soft" data-act="wheel-ok">OK</button></div></div>`;
-}
-const wheelIdx = c => Math.max(0, Math.min(c.children.length - 1, Math.round(c.scrollTop / WH)));
-function wheelVal(w) { const [hc, mc] = w.querySelectorAll('.wcol'); return String(wheelIdx(hc)).padStart(2, '0') + ':' + String(wheelIdx(mc) * MSTEP).padStart(2, '0'); }
-function initWheel(w) {
-  const btn = w.closest('.tx, .tpage')?.querySelector('.wbtn');
-  w.querySelectorAll('.wcol').forEach(c => {
-    c.scrollTop = +c.dataset.cur * WH;
-    let raf = 0;
-    const mark = () => { raf = 0; const i = wheelIdx(c); [...c.children].forEach((x, j) => x.classList.toggle('on', j === i)); if (w.dataset.moved && btn) { btn.textContent = wheelVal(w); btn.classList.remove('empty'); } };
-    mark();
-    c.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(mark); }, { passive: true });
-    ['pointerdown', 'wheel', 'touchstart'].forEach(ev => c.addEventListener(ev, () => { w.dataset.moved = 1; }, { passive: true }));
-  });
-}
-/* fin de la roulette ouverte : set = true (OK), false (Effacer), undefined (fermeture implicite : seulement si touchée) */
-function wheelCommit(set) {
-  const W = V.wheel, w = main.querySelector('.wheel'); V.wheel = null;
-  if (!W || !w || (set === undefined && !w.dataset.moved)) return;
-  const v = set === false ? '' : wheelVal(w), x = D.tasks[W.id]; if (!x) return;
-  put('tasks', { ...x, time: v || null });
-  if (v) placeByTime(W.id);
+  rest.splice(at, 0, x);
+  rest.forEach((t, i) => { if (t.tord !== i + 1) put('tasks', { ...t, tord: i + 1 }); });
 }
 function viewToday() {
-  const k = dkey(), { its, ts, wait } = todayItems(k);
-  const td = Object.values(D.tasks).filter(t => t.done && t.due && (t.due === k || (t.due < k && t.doneAt && dkey(new Date(t.doneAt)) === k))).length, tot = ts.filter(t => !isWait(t, k)).length + td;   // tâche en attente : hors du compte du jour
+  const k = dkey(), its = todayTops();
+  const td = Object.values(D.tasks).filter(t => t.done && t.due && (t.due === k || (t.due < k && t.doneAt && dkey(new Date(t.doneAt)) === k))).length, tot = tasksToday(k).length + td;
   let html = `<div class="card c sbox" data-kind="today">`;
   html += `<label class="add byfab"><span class="plus">${IC.plus}</span><input data-add="task-today" placeholder="Ajouter une tâche" enterkeyhint="done" autocomplete="off"></label>`;
-  html += its.length ? `<div class="rows" data-today="1">${its.map(x => todayBlock(x.t)).join('')}</div>`
+  html += its.length ? `<div class="rows" data-today="1">${its.map(todayBlock).join('')}</div>`
     : `<div class="empty">Rien de prévu aujourd’hui. Ajoutez une tâche, ou touchez l’étoile d’une tâche dans l’onglet <button class="link" data-act="tab" data-v="tasks">Projet</button>.</div>`;
   html += '</div>';
   const sum = tot ? `<div class="sum c"><span>${td} sur ${tot}</span><div class="pbar"><b style="width:${Math.round(td / tot * 100)}%"></b></div></div>` : '';
-  // panneau « En attente » : tâches du jour mises en attente (menu ⋮), de retour dans la journée à leur date de relance
-  const aside = wait.length ? `<aside class="tside"><h2 class="ttl c">En attente<span class="n">${wait.length}</span></h2><div class="card c twait">${wait.map(t => todayBlock(t, true)).join('')}</div></aside>` : '';
-  return `<div class="today${aside ? ' has-side' : ''}"><div class="tmain">${sum}${html}${its.length > 1 ? '<p class="hint c">Glissez une tâche (appui long au doigt) pour changer son rang dans la journée, vers la droite pour en faire une sous-tâche, vers la gauche pour l’en sortir.</p>' : ''}</div>${aside}</div>`;
+  return `<div class="today"><div class="tmain">${sum}${html}${its.length > 1 ? '<p class="hint c">Glissez une tâche (appui long au doigt) pour changer son rang dans la journée, vers la droite pour en faire une sous-tâche, vers la gauche pour l’en sortir.</p>' : ''}</div></div>`;
 }
-/* dans Aujourd'hui : tâche non terminée datée d'aujourd'hui ou en retard (étoile), ou dont la date de relance est arrivée.
-   Elle quitte alors l'onglet Projet. « En attente » (wait = date de relance, FOREVER = sans date) : tant que la date n'est pas
-   arrivée, la tâche est grisée et hors du compte du jour ; le jour venu elle revient dans Aujourd'hui, marquée « à relancer » */
-const inToday = (t, k = dkey()) => !t.done && ((!!t.due && t.due <= k) || (!!t.wait && t.wait <= k)) && !taskOff(t);   // projet en stand by ou clos : la tâche reste dans l'onglet Projet
-const isWait = (t, k = dkey()) => !t.done && !!t.wait && t.wait > k;
-const isRel = (t, k = dkey()) => !t.done && !!t.wait && t.wait <= k;
+/* dans Aujourd'hui : tâche non terminée datée d'aujourd'hui ou en retard (étoile). Elle quitte alors l'onglet Projet */
+const inToday = (t, k = dkey()) => !t.done && !!t.due && t.due <= k && !taskOff(t);   // projet en stand by ou clos : la tâche reste dans l'onglet Projet
 function tasksToday(k = dkey()) {
   const lo = {}; listsSorted().forEach((l, i) => { lo[l.id] = i; });
   const top = t => (t.parentId && D.tasks[t.parentId]) || t;
@@ -3881,9 +3860,9 @@ function tasksToday(k = dkey()) {
 }
 /* une tâche principale arrive dans Aujourd'hui avec ses sous-tâches ouvertes, en retrait dessous ; une sous-tâche marquée
    seule garde sa ligne propre (« sous « parent » »). Lignes .trow à plat dans .rows[data-today], glissées par dragDown */
-function todayBlock(t, aside) {   // aside : panneau « En attente », non glissable
-  const kids = t.parentId ? [] : tasksOf(t.listId, t.id).filter(c => !c.done && (aside || !isWait(c)));
-  return taskRow(t, 0, false, 'today', aside) + kids.map(c => taskRow(c, 1, false, 'today', aside)).join('');
+function todayBlock(t) {
+  const kids = t.parentId ? [] : tasksOf(t.listId, t.id).filter(c => !c.done);
+  return taskRow(t, 0, false, 'today') + kids.map(c => taskRow(c, 1, false, 'today')).join('');
 }
 /* retrait au glisser latéral : dir 1 = sous-tâche de la tâche prevId (ou de son parent), en fin de ses sous-tâches, quitte à changer
    de liste ; dir -1 = tâche principale juste après son parent. Un seul niveau : une tâche qui a des sous-tâches ne passe pas dessous.
@@ -3896,7 +3875,7 @@ function shiftTask(id, dir, prevId, today) {
   put('tasks', { ...t, listId: p.listId, parentId: p.id, order: tasksOf(p.listId, p.id).reduce((m, c) => Math.max(m, c.order ?? 0), 0) + 1 });
   return true;
 }
-function stayToday(id) { const t = D.tasks[id]; if (t && !inToday(t)) put('tasks', { ...t, due: dkey(), time: null }); }
+function stayToday(id) { const t = D.tasks[id]; if (t && !inToday(t) && !slot(t)) put('tasks', { ...t, due: dkey() }); }
 /* la tâche id prend place juste avant (ou après) la tâche refId, dans sa liste et à son niveau ; ses sous-tâches la suivent */
 function placeTask(id, refId, after) {
   const a = D.tasks[id], r = D.tasks[refId]; if (!a || !r || id === refId) return;
@@ -3964,7 +3943,7 @@ function viewAll() {
     <p class="hint c">Glissez un projet d’une colonne à l’autre pour changer son statut (appui long au doigt). La barre latérale ne montre que « À faire » et « En cours ». Les tâches des projets en stand by ou clos ne viennent pas dans Aujourd’hui.</p>`;
 }
 // ▼ Tâches du projet qui sont dans Aujourd'hui (option 1, 10 déc. 2026)
-/* en tête de la page d'un projet : ses tâches d'Aujourd'hui (étoile, date passée, relance arrivée), dans l'ordre d'Aujourd'hui,
+/* en tête de la page d'un projet : ses tâches d'Aujourd'hui (étoile, date passée), dans l'ordre d'Aujourd'hui,
    avec le nom de leur liste ; une tâche principale y vient avec ses sous-tâches ouvertes. Elles ont quitté leur liste (listCards) */
 function projToday(cur) {
   const tops = todayTops().filter(t => { const l = D.lists[t.listId]; return l && listCat(l) === cur; });
@@ -3992,58 +3971,47 @@ function listCards(ls) {
   }).join('');
 }
 /* une ligne de tâche, la même partout (ctx : tasks = liste de l'onglet Projet ; today = Aujourd'hui ; ptoday = bloc Aujourd'hui d'un projet) : rond, titre et ligne
-   d'infos (projet dans Aujourd'hui, attente, en cours, date et heure, personne, détails, date limite), étoile « Aujourd'hui », menu ⋮.
+   d'infos (projet dans Aujourd'hui, date et plage horaire, détails, date limite), étoile « Aujourd'hui », menu ⋮.
    Toucher le titre ouvre l'édition (V.edit) : sur place sur ordinateur, page de la tâche sur téléphone, comme Google Tasks. */
-function taskRow(t, depth, inDone, ctx = 'tasks', fixed = false) {   // fixed : ligne non glissable (panneau « En attente »)
+function taskRow(t, depth, inDone, ctx = 'tasks') {
   const k = dkey(), on = t.due === k, st = inToday(t, k),   // étoile pleine pour toute tâche d'Aujourd'hui, en retard comprise
-    inl = INL && V.edit === t.id, ed = inl || (!inDone && V.edit === t.id), wt = isWait(t, k), rl = isRel(t, k), l = D.lists[t.listId];
+    inl = INL && V.edit === t.id, ed = inl || (!inDone && V.edit === t.id), l = D.lists[t.listId];
   const meta = [];
   if (ctx === 'today' && !depth && l && l.id !== 'inbox') { const c = D.cats[listCat(l)]; meta.push((c ? `<span class="pj">${esc(catLabel(c))}</span> · ` : '') + esc(listLabel(l))); }
   else if (ctx === 'ptoday' && !depth && l) meta.push('Liste ' + esc(listLabel(l)));   // page d'un projet, bloc Aujourd'hui (projToday)
-  if (rl) meta.push('<span class="due late">à relancer</span>');
-  else if (wt) meta.push('en attente' + (t.wait !== FOREVER ? ', relance ' + dueLabel(t.wait).toLowerCase() : ''));
-  if (t.prog && !t.done) meta.push('<span class="prg">en cours</span>');
-  if (t.due && !on) meta.push(`<span class="due ${!t.done && t.due < k ? 'late' : ''}">${dueLabel(t.due)}${t.time ? ' ' + esc(t.time) : ''}</span>`);
-  else if (on && t.time) meta.push(`<span class="due">${esc(t.time)}</span>`);
+  if (t.due && !on) meta.push(`<span class="due ${!t.done && t.due < k ? 'late' : ''}">${dueLabel(t.due)}${slot(t) ? ' ' + slotLabel(t) : ''}</span>`);
+  else if (slot(t)) meta.push(`<span class="due">${slotLabel(t)}</span>`);
   if ((ctx === 'today' || ctx === 'ptoday') && t.parentId && !depth && D.tasks[t.parentId]) meta.push(`sous « ${esc(D.tasks[t.parentId].title)} »`);
-  if (t.who) meta.push(`<span class="who">${esc(t.who)}</span>`);
   if (t.note) meta.push(esc(t.note.split('\n')[0]));
   if (t.deadline) meta.push(`<span class="due dl ${!t.done && t.deadline < k ? 'late' : ''}">${IC.target}${dueLabel(t.deadline)}</span>`);
   const tx = inl ? taskInline(t) : `<div class="tx" data-act="task-edit" data-id="${t.id}"><span class="tt">${esc(t.title)}</span>${meta.length ? `<small class="meta">${meta.join(' · ')}</small>` : ''}</div>`;
-  return `<div class="row ${ctx === 'tasks' ? '' : 'c'} ${inDone || fixed ? '' : 'trow'} ${inl ? 'tedit tinr' : ed ? 'tsel' : ''} ${t.done ? 'done' : ''} ${wt ? 'wait' : ''} ${t.prog && !t.done && !wt ? 'prog' : ''}" data-tid="${t.id}" data-depth="${depth}">
-  <button class="ck" data-act="task-toggle" data-id="${t.id}" aria-label="${t.done ? 'Rouvrir' : wt ? 'En attente, terminer' : 'Terminer'}">${wt ? IC.pause : IC.check}</button>
+  return `<div class="row ${ctx === 'tasks' ? '' : 'c'} ${inDone ? '' : 'trow'} ${inl ? 'tedit tinr' : ed ? 'tsel' : ''} ${t.done ? 'done' : ''}" data-tid="${t.id}" data-depth="${depth}">
+  <button class="ck" data-act="task-toggle" data-id="${t.id}" aria-label="${t.done ? 'Rouvrir' : 'Terminer'}">${IC.check}</button>
   ${tx}
   ${inDone ? '' : `<button class="ibtn star ${st ? 'on' : ''}" data-act="task-today" data-id="${t.id}" aria-pressed="${st}" aria-label="${st ? 'Retirer d’aujourd’hui' : 'Faire aujourd’hui'}">${IC.star}</button><button class="ibtn tmore" data-act="task-menu" data-id="${t.id}" aria-label="Options de la tâche">${IC.more}</button>`}</div>`;
 }
-/* pastilles propres à MyTodo, communes à l'édition sur place et à la page de la tâche : attente (date de relance), en cours, personne */
 const hidDate = (t, sed, v) => `<input type="date" data-sedit="${sed}" data-id="${t.id}" value="${esc(v || '')}" tabindex="-1" aria-hidden="true">`;
 const clrBtn = (t, v, lab) => `<button class="ibtn tp-x" data-act="tp-clear" data-id="${t.id}" data-v="${v}" aria-label="${lab}">${IC.x}</button>`;
-function waitPill(t, k, cls = '') {
-  return t.wait
-    ? `<span class="pill dpick ${cls} ${isRel(t, k) ? 'late' : ''}" role="button" tabindex="0" data-act="due-pick" aria-label="En attente, changer la date de relance">${IC.pause}${t.wait === FOREVER ? 'En attente' : 'Relance ' + dueLabel(t.wait).toLowerCase()}${hidDate(t, 'task-wait', t.wait === FOREVER ? '' : t.wait)}</span>${clrBtn(t, 'wait', 'Ne plus attendre')}`
-    : `<span class="pill dpick ${cls}" role="button" tabindex="0" data-act="due-pick" aria-label="Mettre en attente jusqu’à une date">${IC.pause}En attente${hidDate(t, 'task-wait', '')}</span>`;
+/* pastille « Programmer », commune à l'édition sur place et à la page de la tâche : ouvre openPlan ; programmée, elle porte la date et
+   la plage horaire, et la croix retire la tâche de l'Agenda. Une date sans heure (d'avant l'Agenda) s'y affiche aussi */
+function planPill(t) {
+  const sl = slot(t), dated = sl || (t.due && t.due !== dkey()), late = !t.done && t.due && t.due < dkey();
+  return `<button class="pill ${sl ? 'on' : dated ? 'has' : ''} ${late ? 'late' : ''}" data-act="plan-open" data-id="${t.id}" aria-haspopup="dialog">${IC.cal}${dated ? dueLabel(t.due) + (sl ? ' ' + slotLabel(t) : '') : 'Programmer'}</button>`
+    + (dated ? `<button class="ibtn tp-x" data-act="plan-off" data-id="${t.id}" aria-label="${sl ? 'Retirer de l’agenda' : 'Retirer la date'}">${IC.x}</button>` : '');
 }
-const progPill = t => `<button class="pill ${t.prog ? 'on' : ''}" data-act="tin-prog" data-id="${t.id}" aria-pressed="${!!t.prog}">${IC.prog}En cours</button>`;
-const whoPill = t => `<button class="pill ${t.who ? 'has' : ''}" data-act="who-pick" data-id="${t.id}" aria-haspopup="menu">${IC.user}${esc(t.who || 'Personne')}</button>`;
-/* ordinateur : édition d'une tâche sur place, dans sa ligne, comme Google Tasks sur le web. Titre, détails, puis pastilles :
-   sans date, « Aujourd'hui », « Demain » et calendrier ; avec date, la date, l'heure (roulettes) et une croix ; date limite ;
-   attente, en cours, personne. Un clic dehors, Entrée ou Échap referme (classe .tedit). data-tin : repère lu par render */
+/* ordinateur : édition d'une tâche sur place, dans sa ligne, comme Google Tasks sur le web. Titre, détails, puis pastilles
+   « Programmer » et date limite. Un clic dehors, Entrée ou Échap referme (classe .tedit). data-tin : repère lu par render */
 function taskInline(t) {
   const k = dkey();
-  const when = t.due
-    ? `<span class="pill dpick ${!t.done && t.due < k ? 'late' : ''}" role="button" tabindex="0" data-act="due-pick" aria-label="Date : ${dueLabel(t.due)}, changer">${dueLabel(t.due)}${hidDate(t, 'task-due', t.due)}</span><button class="pill wbtn ${t.time ? 'on' : ''}" data-act="wheel-open" data-id="${t.id}" aria-expanded="${wheelOn(t.id)}">${t.time ? esc(t.time) : 'Heure'}</button>${clrBtn(t, 'due', 'Retirer la date et l’heure')}`
-    : `<button class="pill" data-act="tin-due" data-id="${t.id}" data-v="0">Aujourd’hui</button><button class="pill" data-act="tin-due" data-id="${t.id}" data-v="1">Demain</button><span class="pill d dpick" role="button" tabindex="0" data-act="due-pick" aria-label="Choisir une date">${IC.clock}${hidDate(t, 'task-due', '')}</span>`;
   const dl = t.deadline
     ? `<span class="pill dpick ${!t.done && t.deadline < k ? 'late' : ''}" role="button" tabindex="0" data-act="due-pick" aria-label="Date limite : ${dueLabel(t.deadline)}, changer">${IC.target}${dueLabel(t.deadline)}${hidDate(t, 'task-deadline', t.deadline)}</span>${clrBtn(t, 'deadline', 'Retirer la date limite')}`
     : `<span class="pill dpick" role="button" tabindex="0" data-act="due-pick">${IC.target}Date limite${hidDate(t, 'task-deadline', '')}</span>`;
   return `<div class="tx tin" data-tin="${t.id}"><textarea class="ed-title" rows="1" data-sedit="task-title" data-id="${t.id}" placeholder="Titre" aria-label="Titre">${esc(t.title)}</textarea>
     <div class="tin-l">${IC.lines}<textarea class="ed-note" rows="1" data-sedit="task-note" data-id="${t.id}" placeholder="Détails" aria-label="Détails">${esc(t.note)}</textarea></div>
-    <div class="pills tin-p">${when}${dl}</div>
-    ${wheelOn(t.id) ? wheelHtml(t.time) : ''}
-    <div class="pills tin-p">${waitPill(t, k)}${progPill(t)}${whoPill(t)}</div></div>`;
+    <div class="pills tin-p">${planPill(t)}${dl}</div></div>`;
 }
 /* page d'une tâche, comme Google Tasks sur Android (téléphone) : entête retour / étoile / ⋮, projet (menu « Déplacer vers »),
-   titre, détails, date limite, date et heure, attente, en cours et personne, tâches secondaires, « Marquer comme terminée ».
+   titre, détails, « Programmer », date limite, tâches secondaires, « Marquer comme terminée ».
    Classe .tedit : un toucher hors de la page la referme (endEdit) */
 function taskPage(id) {
   const t = D.tasks[id]; if (!t) return '';
@@ -4051,13 +4019,7 @@ function taskPage(id) {
   const dl = t.deadline
     ? `<div class="tp-line"><span class="tp-ic">${IC.target}</span><span class="pill dpick on ${!t.done && t.deadline < k ? 'late' : ''}" role="button" tabindex="0" data-act="due-pick" aria-label="Date limite : ${dueLabel(t.deadline)}, changer">${dueLabel(t.deadline)}${hidDate(t, 'task-deadline', t.deadline)}</span>${clrBtn(t, 'deadline', 'Retirer la date limite')}</div>`
     : `<div class="tp-line dpick" role="button" tabindex="0" data-act="due-pick"><span class="tp-ic">${IC.target}</span><span class="tp-ph">Ajouter une date limite</span>${hidDate(t, 'task-deadline', '')}</div>`;
-  const when = t.due
-    ? `<div class="tp-line"><span class="tp-ic">${IC.clock}</span><span class="pill dpick on ${!t.done && t.due < k ? 'late' : ''}" role="button" tabindex="0" data-act="due-pick" aria-label="Date : ${dueLabel(t.due)}, changer">${dueLabel(t.due)}${hidDate(t, 'task-due', t.due)}</span>
-      <button class="pill wbtn ${t.time ? 'on' : ''}" data-act="wheel-open" data-id="${t.id}" aria-expanded="${wheelOn(t.id)}">${t.time ? esc(t.time) : 'Heure'}</button>${clrBtn(t, 'due', 'Retirer la date et l’heure')}</div>
-      ${wheelOn(t.id) ? `<div class="tp-wheel">${wheelHtml(t.time)}</div>` : ''}`
-    : `<div class="tp-line dpick" role="button" tabindex="0" data-act="due-pick"><span class="tp-ic">${IC.clock}</span><span class="tp-ph">Ajouter la date et l’heure</span>${hidDate(t, 'task-due', '')}</div>`;
-  const extra = `<div class="tp-line"><span class="tp-ic">${IC.pause}</span><div class="pills">${waitPill(t, k, 'nic')}</div></div>
-    <div class="tp-line"><span class="tp-ic">${IC.user}</span><div class="pills">${whoPill(t)}${progPill(t)}</div></div>`;
+  const when = `<div class="tp-line"><span class="tp-ic">${IC.cal}</span><div class="pills">${planPill(t)}</div></div>`;
   const sub = t.parentId ? `<p class="tp-par">Tâche secondaire de <button class="link" data-act="task-edit" data-id="${t.parentId}">${esc(D.tasks[t.parentId]?.title || 'Sans titre')}</button></p>`
     : `<div class="tp-line top"><span class="tp-ic">${IC.subarrow}</span><div class="tp-subs">
       ${subs.map(c => `<div class="tp-sub ${c.done ? 'done' : ''}"><button class="ck" data-act="task-toggle" data-id="${c.id}" aria-label="${c.done ? 'Rouvrir' : 'Terminer'} ${esc(c.title)}">${IC.check}</button><button class="tp-st" data-act="task-edit" data-id="${c.id}">${esc(c.title) || 'Sans titre'}</button></div>`).join('')}
@@ -4070,7 +4032,7 @@ function taskPage(id) {
       <button class="tp-list" data-act="tp-list" data-id="${t.id}"><span>${l && l.id !== 'inbox' && D.cats[listCat(l)] ? `<span class="pj">${esc(catLabel(D.cats[listCat(l)]))}</span> · ` : ''}${esc(l ? listLabel(l) : 'Sans projet')}</span>${IC.down}</button>
       <textarea class="ed-title tp-title" rows="1" data-sedit="task-title" data-id="${t.id}" placeholder="Saisir un titre" aria-label="Titre">${esc(t.title)}</textarea>
       <div class="tp-line top"><span class="tp-ic">${IC.lines}</span><textarea class="ed-note tp-note" rows="1" data-sedit="task-note" data-id="${t.id}" placeholder="Ajouter des détails" aria-label="Détails">${esc(t.note)}</textarea></div>
-      ${dl}${when}${extra}${sub}
+      ${when}${dl}${sub}
     </div>
     <div class="tp-foot"><button class="btn soft" data-act="tp-done" data-id="${t.id}">${t.done ? 'Marquer comme non terminée' : 'Marquer comme terminée'}</button></div>
   </section>`;
@@ -4079,7 +4041,6 @@ function taskPage(id) {
 function endEdit() {
   // retire l'entrée posée à l'ouverture ; par hist(), un second appel avant le popstate du premier ne recule pas une fois de trop
   hist(() => { if (history.state && history.state.edit) { skipPop++; history.back(); } });
-  wheelCommit();                                           // roulette d'heure touchée : sa valeur est gardée
   const id = V.edit; if (!id) return false;
   flushEdit(); V.edit = null;
   const t = D.tasks[id];
@@ -4093,7 +4054,7 @@ let editAt = 0;
    Passer d'une tâche à une autre (tâche secondaire, parent) remplace la page sans nouvelle entrée d'historique */
 function editTask(id, focus) {
   const t = D.tasks[id]; if (!t) return;
-  if (V.edit && V.edit !== id) { wheelCommit(); flushEdit(); const o = D.tasks[V.edit]; if (o && !String(o.title || '').trim()) del('tasks', o.id); }
+  if (V.edit && V.edit !== id) { flushEdit(); const o = D.tasks[V.edit]; if (o && !String(o.title || '').trim()) del('tasks', o.id); }
   else if (!V.edit) { endEdit(); pushEdit(); }
   V.edit = id; editAt = Date.now();
   refocus = focus || (wide() || !String(t.title || '').trim() ? '.tedit [data-sedit="task-title"]' : null);   // ordinateur : titre au focus, curseur en fin
@@ -4116,35 +4077,26 @@ window.visualViewport?.addEventListener('resize', () => {
 });
 function closeMenu() { document.querySelector('.td-menu')?.remove(); }
 /* menu flottant sous le bouton btn (aligné à droite du bouton, ou à gauche si left) ; btn dans un menu = sous-menu, ouvert à la place de ce menu */
-function openMenu(btn, html, left) {
+function openMenu(btn, html, left, cls = '') {
   const pm = btn.closest('.td-menu'), r = (pm || btn).getBoundingClientRect();   // avant closeMenu, qui retire le menu parent
   closeMenu();
   const m = document.createElement('div');
-  m.className = 'td-menu'; m.setAttribute('role', 'menu'); m.innerHTML = html;
+  m.className = 'td-menu ' + cls; m.setAttribute('role', 'menu'); m.innerHTML = html;
   document.body.appendChild(m);
   const w = m.offsetWidth, h = m.offsetHeight;
   m.style.left = Math.max(12, Math.min(left || pm ? r.left : r.right - w, innerWidth - w - 12)) + 'px';
   m.style.top = (pm ? Math.max(12, Math.min(r.top, innerHeight - h - 12)) : r.bottom + h + 8 > innerHeight ? Math.max(12, r.top - h - 4) : r.bottom + 4) + 'px';
   return m;
 }
-/* menu ⋮ d'une tâche (demande de Romain du 30 nov. 2026 : menu trop long) : six lignes ; « En attente… » et « Déplacer vers… »
+/* menu ⋮ d'une tâche (demande de Romain du 30 nov. 2026 : menu trop long) : quatre lignes ; « Programmer… » et « Déplacer vers… »
    ouvrent un second menu à la place du premier */
 const subItem = (act, id, ic, label) => `<button data-act="${act}" data-id="${id}">${ic}<span class="cl">${label}</span>${IC.chev}</button>`;
 function openTaskMenu(btn, id) {
   const t = D.tasks[id]; if (!t) return;
-  const wait = t.done ? '' : t.wait
-    ? `<button data-act="tm-wait" data-id="${id}" data-v="">${IC.today}Reprendre (plus en attente)</button>`
-    : subItem('tm-waitm', id, IC.pause, 'En attente…');
-  openMenu(btn, `${wait}
-    ${t.done ? '' : `<button data-act="tm-prog" data-id="${id}">${IC.prog}${t.prog ? 'Plus en cours' : 'Marquer en cours'}</button>`}
-    <button data-act="tm-due" data-id="${id}">${IC.today}Ajouter une date</button>
+  openMenu(btn, `${t.done ? '' : `<button data-act="plan-open" data-id="${id}">${IC.cal}${slot(t) ? 'Reprogrammer…' : 'Programmer…'}</button>`}
     ${t.parentId ? '' : `<button data-act="tm-sub" data-id="${id}">${IC.plus}Ajouter une sous-tâche</button>`}
     ${subItem('tm-movem', id, IC.move, 'Déplacer vers…')}<hr>
     <button data-act="task-del" data-id="${id}">${IC.x}Supprimer</button>`);
-}
-function openWaitMenu(btn, id) {
-  openMenu(btn, `<div class="ms">En attente</div><button data-act="tm-wait" data-id="${id}" data-v="1">${IC.pause}Jusqu’à demain</button>
-    <button data-act="tm-waitd" data-id="${id}">${IC.pause}Jusqu’au…</button><button data-act="tm-wait" data-id="${id}" data-v="x">${IC.pause}Sans date</button>`);
 }
 /* « Déplacer vers » : le projet d'abord (celui de la tâche en tête, recherche au-delà de 6 projets, comme openCatMenu), puis la liste
    si le projet en a plusieurs (une tâche créée dans Aujourd'hui arrive dans « Sans projet » : elle doit pouvoir rejoindre n'importe quel projet) */
@@ -4163,21 +4115,6 @@ function moveToCat(btn, t, cid) {
   const ls = listsSorted().filter(l => listCat(l) === cid);
   if (ls.length === 1) { closeMenu(); if (V.edit !== t.id) endEdit(); moveTask(t.id, ls[0].id); render(false); return; }   // depuis la page : elle reste ouverte
   openMenu(btn, `<div class="ms">${esc(catLabel(D.cats[cid] || {}))}</div>` + ls.map(l => `<button data-act="tm-move" data-id="${t.id}" data-v="${l.id}"><span class="chk">${l.id === t.listId ? IC.check : ''}</span>${esc(listLabel(l))}</button>`).join(''));
-}
-/* personne d'une tâche : noms déjà utilisés, ou un nouveau nom tapé puis Entrée */
-function openWhoMenu(btn, id) {
-  const t = D.tasks[id]; if (!t) return;
-  const m = openMenu(btn, `<label class="mfind">${IC.user}<input data-wfind data-id="${id}" placeholder="Nom, puis Entrée" aria-label="Nom de la personne" autocomplete="off"></label>
-    ${people().map(n => `<button data-act="who-set" data-id="${id}" data-v="${esc(n)}"><span class="chk">${n === t.who ? IC.check : ''}</span>${esc(n)}</button>`).join('')}
-    ${t.who ? `<hr><button data-act="who-set" data-id="${id}" data-v="">${IC.x}Retirer la personne</button>` : ''}`, true);
-  if (matchMedia('(pointer: fine)').matches || !people().length) setTimeout(() => m.querySelector('input')?.focus(), 30);
-}
-function setWho(id, v) {
-  const t = D.tasks[id]; closeMenu(); if (!t) return;
-  v = String(v || '').trim();
-  if (v && !(D.people || []).includes(v)) S.td.people = [...(D.people || []), v];
-  put('tasks', { ...t, who: v });
-  render(false);
 }
 /* choix de la catégorie : recherche au-delà de 6 catégories, les récentes en tête, puis toutes dans leur ordre */
 const openCount = cid => Object.values(D.tasks).filter(t => !t.done && D.lists[t.listId] && listCat(D.lists[t.listId]) === cid).length;
@@ -4257,11 +4194,6 @@ function pickCat(id) {
 }
 function confirmSheet(msg, yes) { return new Promise(res => { openSheet('confirm', { msg, yes, res }); }); }
 /* date d'une tâche ; une valeur vide la retire, avec l'heure */
-function setDue(id, due) {
-  const t = D.tasks[id]; if (!t) return;
-  put('tasks', { ...t, due: due || null, ...(due ? {} : { time: null }) });
-  render(false);
-}
 function sheetList(d) {
   const l = d.id && D.lists[d.id];
   const cur = l ? listCat(l) : curCat(), cs = catsSorted();
@@ -4330,7 +4262,7 @@ document.addEventListener('focusout', e => {
 /* ───────────── Actions ───────────── */
 function toggleTask(id) {
   const t = D.tasks[id]; if (!t) return;
-  put('tasks', { ...t, done: !t.done, doneAt: t.done ? null : Date.now(), wait: null });   // terminée : plus en attente
+  put('tasks', { ...t, done: !t.done, doneAt: t.done ? null : Date.now() });
   render(false);
 }
 document.addEventListener('click', async e => {
@@ -4349,40 +4281,27 @@ document.addEventListener('click', async e => {
     case 'cat-choose':                                         // recherche prête à la frappe à la souris ; au doigt, pas de clavier par-dessus la liste
       openCatMenu(a); if (matchMedia('(pointer: fine)').matches) setTimeout(() => document.querySelector('[data-cfind]')?.focus(), 30); break;
     case 'task-menu': openTaskMenu(a, id); break;
-    case 'tm-due': {                                          // édition de la tâche, calendrier ouvert (même geste : showPicker accepté)
-      closeMenu(); editTask(id);
-      const i = main.querySelector('.tedit [data-sedit="task-due"]'); try { i.showPicker(); } catch (_) {} break;
-    }
-    case 'tm-waitd': {                                        // en attente jusqu'à une date : édition de la tâche, calendrier de la relance ouvert
-      closeMenu(); editTask(id);
-      const i = main.querySelector('.tedit [data-sedit="task-wait"]'); try { i.showPicker(); } catch (_) {} break;
-    }
     case 'tp-list': { const t = D.tasks[id]; if (t) openMoveMenu(a, t, true); break; }   // nom du projet en haut de la page : en choisir un autre
-    case 'tm-waitm': openWaitMenu(a, id); break;
     case 'tm-movem': { const t = D.tasks[id]; if (t) openMoveMenu(a, t); break; }
     case 'tm-movec': { const t = D.tasks[id]; if (t) moveToCat(a, t, a.dataset.v); break; }
-    case 'tp-clear': {
-      const t = D.tasks[id], v = a.dataset.v;
-      if (t) { put('tasks', v === 'due' ? { ...t, due: null, time: null } : v === 'wait' ? { ...t, wait: null } : { ...t, deadline: null }); render(false); } break;
-    }
+    case 'tp-clear': { const t = D.tasks[id]; if (t) { put('tasks', { ...t, deadline: null }); render(false); } break; }
     case 'tp-done': { endEdit(); toggleTask(id); break; }   // la page se ferme, comme Google Tasks
-    case 'tm-wait': {                                          // v : '' = reprendre, '1' = jusqu'à demain, 'x' = sans date
-      closeMenu(); const t = D.tasks[id], v = a.dataset.v;
-      if (t) { put('tasks', { ...t, wait: !v ? null : v === 'x' ? FOREVER : dayAfter(1) }); render(false); } break;
-    }
-    case 'tm-prog': case 'tin-prog': { closeMenu(); const t = D.tasks[id]; if (t) { put('tasks', { ...t, prog: !t.prog }); render(false); } break; }
-    case 'who-pick': openWhoMenu(a, id); break;
-    case 'who-set': setWho(id, a.dataset.v); break;
+    case 'plan-open': openPlan(a, id); break;
+    case 'plan-ok': planOk(); break;
+    case 'plan-off': closeMenu(); flushEdit(); unplan(id); render(false); break;
+    case 'plan-done': closeMenu(); toggleTask(id); break;
+    case 'plan-edit': closeMenu(); openTask(id); break;
+    case 'ag-open': openPlan(a, id, true); break;
+    case 'ag-nav': V.ag = a.dataset.v || null; render(false); break;
     case 'tm-sub': {
       closeMenu();
       if (!wide()) { editTask(id, `.tpage [data-add="sub"]`); break; }   // téléphone : page de la tâche, champ des tâches secondaires au focus
       endEdit(); addSub(id); break;
     }
-    case 'tin-due': setDue(id, dayAfter(+a.dataset.v)); break;   // pastilles « Aujourd'hui » et « Demain » de l'édition sur place
     case 'tm-move': closeMenu(); if (V.edit !== id) endEdit(); moveTask(id, a.dataset.v); render(false); break;   // depuis la page : elle reste ouverte
-    case 'task-today': {                                       // étoile : arrivée datée d'aujourd'hui, en tête d'Aujourd'hui ; déjà dedans : retirée (une relance arrivée est levée)
+    case 'task-today': {                                       // étoile : arrivée datée d'aujourd'hui, en tête d'Aujourd'hui ; déjà dedans : retirée (de l'Agenda aussi)
       const t = D.tasks[id];
-      if (t) { const inn = inToday(t); put('tasks', { ...t, due: inn ? null : dkey(), ...(inn ? { time: null } : {}), tord: inn ? null : -Date.now(), ...(inn && isRel(t) ? { wait: null } : {}) }); render(false); }
+      if (t) { const inn = inToday(t); put('tasks', { ...t, due: inn ? null : dkey(), ...(inn ? { time: null, end: null } : {}), tord: inn ? null : -Date.now() }); render(false); }
       break;
     }
     case 'task-del': {
@@ -4420,15 +4339,9 @@ document.addEventListener('click', async e => {
       }, 60);
       break;
     }
-    case 'wheel-open': {                                       // le même bouton referme la roulette (en gardant une valeur touchée)
-      const on = wheelOn(id); wheelCommit(); if (!on) V.wheel = { id }; render(false); break;
-    }
     case 'due-pick': {                                         // pastille calendrier : ouvre le calendrier natif du champ date caché
       const i = a.querySelector('input'); try { i.showPicker(); } catch (_) { i.focus(); i.click(); } break;
     }
-    case 'wheel-ok': wheelCommit(true); render(false); break;
-    case 'wheel-clear': wheelCommit(false); render(false); break;
-    case 'wheel-pick': { const c = a.parentElement; c.closest('.wheel').dataset.moved = 1; c.scrollTo({ top: +a.dataset.i * WH, behavior: reduced() ? 'auto' : 'smooth' }); break; }
     case 'sheet-close': if (V.sheet && V.sheet.kind === 'confirm') V.sheet.data.res(false); closeSheet(); break;
     case 'confirm-yes': { const r = V.sheet.data.res; V.sheet.data.res = () => {}; closeSheet(); setTimeout(() => r(true), 40); break; }
   }
@@ -4445,6 +4358,7 @@ function addSub(pid) {
 /* saisie : ajout par Entrée, édition enregistrée à la volée */
 document.addEventListener('keydown', e => {
   if (!S.td || !e.target.closest) return;
+  if (e.key === 'Escape' && AG) { agEnd(true); return; }       // Agenda : glisser en cours annulé
   if (e.key === 'Escape') {                                   // Échap : le menu ouvert, sinon l'édition sur place, où que soit le focus
     if (document.querySelector('.td-menu')) { closeMenu(); return; }
     if (V.edit && INL && !V.sheet) { e.preventDefault(); endEdit(); render(false); return; }
@@ -4481,7 +4395,7 @@ document.addEventListener('keydown', e => {
     endEdit(); render(false);
   }
   if (e.key === 'Enter' && e.target.matches('[data-cfind]')) { e.preventDefault(); document.querySelector('.cmenu :is(button[data-act="cat-pick"], button[data-act="tm-movec"]):not([hidden])')?.click(); }
-  if (e.key === 'Enter' && e.target.matches('[data-wfind]')) { e.preventDefault(); if (e.target.value.trim()) setWho(e.target.dataset.id, e.target.value); }
+  if (e.key === 'Enter' && e.target.matches('[data-pf]')) { e.preventDefault(); planOk(); }
 });
 let editT = 0, editFn = null;
 function flushEdit() { if (editFn) { clearTimeout(editT); const f = editFn; editFn = null; f(); } }
@@ -4494,10 +4408,6 @@ document.addEventListener('input', e => {
     m.querySelectorAll(bs).forEach(b => { b.hidden = !!q && !norm(b.textContent).includes(q); });
     m.querySelectorAll('.ms').forEach(x => { x.hidden = !!q; });
     if (q) { const seen = new Set(); m.querySelectorAll(bs).forEach(b => { if (seen.has(b.dataset.v)) b.hidden = true; else if (!b.hidden) seen.add(b.dataset.v); }); }
-    return;
-  }
-  if (t.matches('[data-wfind]')) {                             // personne : filtre les noms connus
-    const q = norm(t.value); t.closest('.td-menu').querySelectorAll('button[data-act="who-set"]').forEach(b => { b.hidden = !!q && !!b.dataset.v && !norm(b.dataset.v).includes(q); });
     return;
   }
   const sed = t.dataset.sedit;
@@ -4513,10 +4423,9 @@ document.addEventListener('input', e => {
   editT = setTimeout(flushEdit, 400);
 });
 document.addEventListener('change', e => {
-  const t = e.target, sed = t.dataset && t.dataset.sedit; if (!S.td || !sed || !inTd(t)) return;
-  if (sed === 'task-due') setDue(t.dataset.id, t.value);
+  const t = e.target, sed = t.dataset && t.dataset.sedit; if (!S.td || !inTd(t)) return;
+  if (t.dataset.pf === 's') planEnds(t);
   else if (sed === 'task-deadline') { const x = D.tasks[t.dataset.id]; if (x) { put('tasks', { ...x, deadline: t.value || null }); render(false); } }
-  else if (sed === 'task-wait') { const x = D.tasks[t.dataset.id]; if (x) { put('tasks', { ...x, wait: t.value || null }); render(false); } }
 });
 window.addEventListener('popstate', () => {
   if (skipPop) { if (!--skipPop) afterPop.splice(0).forEach(f => f()); return; }
@@ -4538,11 +4447,11 @@ let DR = null;
 document.addEventListener('pointerdown', dragDown);
 // Écouteur touchmove non passif posé dès le chargement : s'il n'existe qu'à partir du pointerdown, Chrome a déjà
 // classé le toucher comme non bloquant, commence à défiler et envoie pointercancel au lieu de laisser glisser.
-document.addEventListener('touchmove', ev => { if ((DR && DR.lifted) || (SR && SR.lifted)) ev.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', ev => { if ((DR && DR.lifted) || (SR && SR.lifted) || (AG && AG.lifted)) ev.preventDefault(); }, { passive: false });
 function dragDown(e) {
   const row = e.target.closest && e.target.closest('#td-root .trow');
   if (!row || DR || (e.button !== undefined && e.button !== 0)) return;
-  if (e.target.closest('button,input,textarea,a,.wheel,.tedit')) return;   // roulette d'heure : défilement, pas glisser
+  if (e.target.closest('button,input,textarea,a,.tedit')) return;
   const touch = e.pointerType !== 'mouse';
   const d = DR = { row, tid: row.dataset.tid, today: !!row.closest('.rows[data-today]'), touch, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lifted: false, timer: 0, raf: 0, v: 0 };
   d.onMove = ev => dragMove(ev); d.onUp = () => dragEnd(false); d.onCancel = () => dragEnd(true);
@@ -4744,7 +4653,7 @@ document.addEventListener('pointerdown', sortDown);
 function sortDown(e) {
   const row = e.target.closest && e.target.closest('.srow');
   if (!row || !inTd(row) || SR || DR || (e.button !== undefined && e.button !== 0)) return;
-  if (e.target.closest('.ck,input,textarea,a,.wheel,.tedit')) return;
+  if (e.target.closest('.ck,input,textarea,a,.tedit')) return;
   if (row.classList.contains('lcol') && (!e.target.closest('.lhead') || e.target.closest('button'))) return;   // un projet se saisit par son entête, hors bouton ⋮
   const touch = e.pointerType !== 'mouse';
   const s = SR = { row, box: row.closest('.sbox'), touch, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lifted: false, timer: 0, raf: 0, v: 0 };
@@ -4882,7 +4791,181 @@ function sortEnd(cancelled) {
   }, dur + 10);
 }
 
-return { ensure, mount, leave, syncRender, navCats, dateLabel, dragging: () => !!(DR || SR), queueOuter: () => { outerQueued = renderQueued = true; }, IC, dbg: () => ({ skipPop, edit: V.edit, sheet: V.sheet && V.sheet.kind, afterPop: afterPop.length }) };
+// ▼ Programmer une tâche (15 déc. 2026, demande de Romain)
+/* une tâche programmée = due (jour) + time et end (« HH:MM », end jusqu'à 24:00). due est aussi la date de l'étoile : programmée
+   aujourd'hui, la tâche est dans Aujourd'hui ; programmée plus tard, elle y arrive ce jour-là. time sans end (heure saisie avant
+   l'Agenda) : 1 heure. Sans time, la tâche n'est pas dans l'Agenda */
+const AH = 56, STEP = 15;                                         // px par heure (CSS .ag-b, .ag-c) ; pas de 15 minutes
+const mins = v => { const [h, m] = v.split(':').map(Number); return h * 60 + m; };
+const hhmm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+function slot(t) {
+  if (!t.due || !t.time) return null;
+  const s = mins(t.time), e = t.end ? mins(t.end) : s + 60;
+  return { s, e: Math.min(1440, Math.max(e, s + STEP)) };
+}
+const slotLabel = t => { const x = slot(t); return hhmm(x.s) + ' – ' + hhmm(x.e); };
+function setPlan(id, due, s, e) {
+  const t = D.tasks[id]; if (!t) return;
+  const was = inToday(t), x = { ...t, due, time: hhmm(s), end: hhmm(e) }, is = inToday(x);
+  put('tasks', { ...x, tord: !is ? null : was ? t.tord ?? null : -Date.now() });
+  placeByTime(id);
+}
+/* retirée de l'Agenda : une tâche d'Aujourd'hui garde son étoile (datée d'aujourd'hui si elle était en retard), une autre n'a plus de date */
+function unplan(id) {
+  const t = D.tasks[id]; if (!t) return;
+  put('tasks', { ...t, time: null, end: null, due: t.done ? t.due : inToday(t) ? dkey() : null });
+}
+const durLabel = n => n < 60 ? n + ' min' : Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + String(n % 60).padStart(2, '0') : '');
+function timeOpts(from, to, cur, lab) {
+  const v = []; for (let n = from; n <= to; n += STEP) v.push(n);
+  if (!v.includes(cur)) v.push(cur);                               // heure d'avant l'Agenda, saisie de 5 en 5 minutes
+  return v.sort((a, b) => a - b).map(n => `<option value="${n}" ${n === cur ? 'selected' : ''}>${hhmm(n)}${lab ? lab(n) : ''}</option>`).join('');
+}
+const endOpts = (s, e) => timeOpts(s + STEP, 1440, e, n => ` (${durLabel(n - s)})`);
+/* panneau « Programmer » : jour (aujourd'hui par défaut), début et fin. ag : ouvert depuis l'Agenda, avec le titre et les actions de la tâche */
+function openPlan(btn, id, ag) {
+  const t = D.tasks[id]; if (!t) return;
+  const sl = slot(t), k = dkey(), now = new Date(), r = btn.getBoundingClientRect();
+  const s = sl ? sl.s : Math.min(1380, Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30), e = sl ? sl.e : s + 60;   // sinon la demi-heure qui vient, pour 1 heure
+  const l = D.lists[t.listId], c = l && D.cats[listCat(l)];
+  const m = openMenu(btn, `${ag ? `<h3>${esc(t.title)}</h3><small>${esc(l && l.id !== 'inbox' ? (c ? catLabel(c) + ' · ' : '') + listLabel(l) : 'Sans projet')}</small>` : '<div class="ms">Programmer</div>'}
+    <input type="date" data-pf="d" value="${sl || (t.due && t.due > k) ? t.due : k}" aria-label="Jour">
+    <div class="pt"><select data-pf="s" data-v="${s}" aria-label="Début">${timeOpts(0, 1425, s)}</select><span>à</span><select data-pf="e" aria-label="Fin">${endOpts(s, e)}</select></div>
+    <button class="go" data-act="plan-ok">${sl ? 'Enregistrer' : 'Programmer'}</button>
+    ${ag ? `<button data-act="plan-done" data-id="${id}">${IC.check}${t.done ? 'Marquer comme non terminée' : 'Marquer comme terminée'}</button>${t.done ? '' : `<button data-act="plan-edit" data-id="${id}">${IC.lines}Ouvrir la tâche</button>`}` : ''}
+    ${sl ? `<button data-act="plan-off" data-id="${id}">${IC.x}Retirer de l’agenda</button>` : ''}`, true, 'plan');
+  m.dataset.plan = id; m.setAttribute('role', 'dialog');
+  if (ag && wide()) {                                              // depuis l'Agenda, sur ordinateur : à côté de la tâche
+    const w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = (r.right + w + 20 < innerWidth ? r.right + 8 : Math.max(12, r.left - w - 8)) + 'px';
+    m.style.top = Math.max(12, Math.min(r.top, innerHeight - h - 12)) + 'px';
+  }
+}
+/* début changé : la durée est gardée */
+function planEnds(sel) {
+  const s = +sel.value, en = sel.closest('.plan').querySelector('[data-pf="e"]'), d = +en.value - +sel.dataset.v;
+  sel.dataset.v = s; en.innerHTML = endOpts(s, Math.min(1440, s + d));
+}
+function planOk() {
+  const m = document.querySelector('.td-menu.plan'); if (!m) return;
+  const f = n => m.querySelector(`[data-pf="${n}"]`).value;
+  if (!isISO(f('d'))) { window.toast('Choisissez un jour'); return; }
+  flushEdit(); setPlan(m.dataset.plan, f('d'), +f('s'), +f('e')); closeMenu(); render(false);
+}
+/* « Ouvrir la tâche » depuis l'Agenda : page de la tâche sur téléphone ; sur ordinateur, édition dans Aujourd'hui ou dans son projet */
+function openTask(id) {
+  const t = D.tasks[id]; if (!t) return;
+  if (wide()) {
+    if (inToday(t)) S.tab = 'today'; else { S.tab = 'tasks'; V.all = false; pickCat(listCat(D.lists[t.listId])); }
+    window.render();
+  }
+  editTask(id); main.querySelector('.tedit')?.scrollIntoView({ block: 'nearest' });
+}
+
+// ▼ Agenda (15 déc. 2026, demande de Romain)
+/* tâches programmées dans une grille de 24 h, comme Google Agenda : semaine du lundi au dimanche sur ordinateur, un jour sur téléphone
+   avec la semaine en bandeau. Glisser une tâche la déplace (heure, jour), glisser son bord haut ou bas change le début ou la fin, par pas
+   de 15 minutes ; la toucher ouvre openPlan. Une tâche terminée reste affichée, barrée, sans glisser */
+const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); };
+const agNow = () => { const d = new Date(); return (d.getHours() * 60 + d.getMinutes()) / 60 * AH; };
+function viewAgenda() {
+  const k = dkey(), cur = V.ag || k, one = !wide(), mon = addDays(cur, -((parseKey(cur).getDay() + 6) % 7));
+  const week = Array.from({ length: 7 }, (_, i) => addDays(mon, i)), days = one ? [cur] : week;
+  const a = parseKey(days[0]), z = parseKey(days[days.length - 1]), ya = a.getFullYear(), yz = z.getFullYear();
+  const title = (a.getMonth() === z.getMonth() ? '' : MOIS[a.getMonth()] + (ya !== yz ? ' ' + ya : '') + ' – ') + MOIS[z.getMonth()] + ' ' + yz;
+  const nav = (n, cls, lab) => `<button class="ibtn ${cls}" data-act="ag-nav" data-v="${addDays(cur, n)}" aria-label="${lab}">${IC.chev}</button>`;
+  const head = week.map(d => {
+    const txt = `${COURT[parseKey(d).getDay()]}<b>${parseKey(d).getDate()}</b>`, cls = `ag-d ${d === k ? 'now' : ''} ${one && d === cur ? 'sel' : ''}`;
+    return one ? `<button class="${cls}" data-act="ag-nav" data-v="${d}">${txt}</button>` : `<div class="${cls}">${txt}</div>`;
+  }).join('');
+  const hours = Array.from({ length: 23 }, (_, i) => `<span style="top:${(i + 1) * AH}px">${hhmm((i + 1) * 60)}</span>`).join('');
+  const col = d => `<div class="ag-c ${d === k ? 'now' : ''}" data-d="${d}">${agDay(d)}${d === k ? `<div class="ag-now" style="top:${agNow()}px"></div>` : ''}</div>`;
+  return `<header class="hdr agn"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title"><button class="tdy" data-act="ag-nav" data-v="">Aujourd’hui</button>${nav(one ? -1 : -7, 'pv', one ? 'Jour précédent' : 'Semaine précédente')}${nav(one ? 1 : 7, '', one ? 'Jour suivant' : 'Semaine suivante')}<span class="mo">${title}</span></h1></div></header>
+    <div class="card ag"><div class="ag-h"><div class="ag-g"></div>${head}</div><div class="ag-s"><div class="ag-b"><div class="ag-g">${hours}</div>${days.map(col).join('')}</div></div></div>`;
+}
+/* tâches d'un jour ; celles qui se chevauchent se partagent la largeur, en colonnes, groupe par groupe */
+function agDay(d) {
+  const evs = Object.values(D.tasks).filter(t => t.due === d && slot(t)).map(t => ({ t, ...slot(t) })).sort((a, b) => a.s - b.s || b.e - a.e || a.t.id.localeCompare(b.t.id));
+  let grp = [], ends = [], max = -1;
+  const close = () => { grp.forEach(x => { x.n = ends.length; }); grp = []; ends = []; max = -1; };
+  evs.forEach(x => {
+    if (x.s >= max) close();
+    let c = ends.findIndex(e => e <= x.s); if (c < 0) c = ends.length;
+    ends[c] = x.e; x.c = c; max = Math.max(max, x.e); grp.push(x);
+  });
+  close();
+  return evs.map(({ t, s, e, c, n }) => `<div class="agv ${e - s < 45 ? 'sm' : ''} ${t.done ? 'done' : ''}" data-act="ag-open" data-id="${t.id}" style="top:${s / 60 * AH}px;height:${(e - s) / 60 * AH}px;left:${c / n * 100}%;width:calc(${100 / n}% - 4px)"><b>${esc(t.title)}</b><small>${hhmm(s)} – ${hhmm(e)}</small></div>`).join('');
+}
+setInterval(() => { const l = document.querySelector('.ag-now'); if (l) l.style.top = agNow() + 'px'; }, 60000);
+document.addEventListener('scroll', e => { if (e.target.classList?.contains('ag-s')) V.agY = e.target.scrollTop; }, true);
+/* glisser dans l'Agenda : souris 5 px, doigt appui long 250 ms, comme les listes. mode : move, top (début) ou bot (fin) */
+let AG = null;
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('#td-root .agv:not(.done)'), t = el && D.tasks[el.dataset.id];
+  if (!t || AG || (e.button !== undefined && e.button !== 0)) return;
+  const r = el.getBoundingClientRect(), touch = e.pointerType !== 'mouse', hz = Math.min(touch ? 14 : 7, r.height / 4), sl = slot(t);
+  const g = AG = { el, id: t.id, touch, mode: e.clientY - r.top < hz ? 'top' : r.bottom - e.clientY < hz ? 'bot' : 'move', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY,
+    s0: sl.s, e0: sl.e, s: sl.s, e: sl.e, d0: t.due, d: t.due, grab: (e.clientY - r.top) / AH * 60, sc: el.closest('.ag-s'), lifted: false, timer: 0, raf: 0, v: 0 };
+  g.onMove = agMove; g.onUp = () => agEnd(false); g.onCancel = () => agEnd(true); g.onCtx = ev => ev.preventDefault();
+  g.onClick = ev => { ev.stopPropagation(); ev.preventDefault(); };
+  document.addEventListener('pointermove', g.onMove); document.addEventListener('pointerup', g.onUp);
+  document.addEventListener('pointercancel', g.onCancel); document.addEventListener('contextmenu', g.onCtx);
+  if (touch) g.timer = setTimeout(agLift, 250);
+});
+function agLift() {
+  const g = AG; if (!g || g.lifted) return;
+  if (!g.el.isConnected) return agEnd(true);
+  closeMenu(); g.lifted = true; g.timer = 0;
+  g.el.classList.add('lift'); g.el.style.left = '0'; g.el.style.width = 'calc(100% - 4px)';
+  document.body.classList.add(g.mode === 'move' ? 'td-dragging' : 'td-resize');
+  if (g.touch && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+  document.addEventListener('click', g.onClick, true);
+  agUpdate();
+}
+function agMove(e) {
+  const g = AG; g.x = e.clientX; g.y = e.clientY;
+  if (!g.lifted) {
+    const d2 = (g.x - g.x0) ** 2 + (g.y - g.y0) ** 2;
+    if (g.touch) { if (d2 > 64) agEnd(true); } else if (d2 > 25) agLift();   // le doigt bouge avant 250 ms : c'est un défilement
+    return;
+  }
+  agUpdate();
+  const r = g.sc.getBoundingClientRect();                          // près du haut ou du bas de la grille : défilement automatique
+  g.v = g.y < r.top + 30 ? -Math.ceil((r.top + 30 - g.y) / 4) : g.y > r.bottom - 30 ? Math.ceil((g.y - r.bottom + 30) / 4) : 0;
+  if (g.v && !g.raf) {
+    const step = () => { if (AG !== g || !g.v) { g.raf = 0; return; } g.sc.scrollTop += g.v; agUpdate(); g.raf = requestAnimationFrame(step); };
+    g.raf = requestAnimationFrame(step);
+  }
+}
+/* at : heure sous le pointeur ; grab : écart entre le pointeur et le début à la saisie, gardé pour que la tâche ne saute pas */
+function agUpdate() {
+  const g = AG, cols = [...g.sc.querySelectorAll('.ag-c')], dur = g.e0 - g.s0;
+  const snap = n => Math.round(n / STEP) * STEP, lim = (n, a, b) => Math.max(a, Math.min(b, n));
+  const at = (g.y - cols[0].getBoundingClientRect().top) / AH * 60 - g.grab;
+  if (g.mode === 'top') g.s = lim(snap(at), 0, g.e0 - STEP);
+  else if (g.mode === 'bot') g.e = lim(snap(at + dur), g.s0 + STEP, 1440);
+  else {
+    g.s = lim(snap(at), 0, 1440 - dur); g.e = g.s + dur;
+    const c = cols.find(b => g.x < b.getBoundingClientRect().right) || cols[cols.length - 1];
+    g.d = c.dataset.d; if (g.el.parentNode !== c) c.appendChild(g.el);
+  }
+  g.el.style.top = g.s / 60 * AH + 'px'; g.el.style.height = (g.e - g.s) / 60 * AH + 'px';
+  g.el.classList.toggle('sm', g.e - g.s < 45);
+  g.el.querySelector('small').textContent = hhmm(g.s) + ' – ' + hhmm(g.e);
+}
+function agEnd(cancelled) {
+  const g = AG; if (!g) return;
+  AG = null; clearTimeout(g.timer); cancelAnimationFrame(g.raf);
+  document.removeEventListener('pointermove', g.onMove); document.removeEventListener('pointerup', g.onUp);
+  document.removeEventListener('pointercancel', g.onCancel); document.removeEventListener('contextmenu', g.onCtx);
+  if (!g.lifted) return;
+  setTimeout(() => document.removeEventListener('click', g.onClick, true), 350);
+  document.body.classList.remove('td-dragging', 'td-resize');
+  if (!cancelled && (g.s !== g.s0 || g.e !== g.e0 || g.d !== g.d0)) setPlan(g.id, g.d, g.s, g.e);
+  rr();
+}
+
+return { ensure, mount, leave, syncRender, navCats, dateLabel, dragging: () => !!(DR || SR || AG), queueOuter: () => { outerQueued = renderQueued = true; }, IC, dbg: () => ({ skipPop, edit: V.edit, sheet: V.sheet && V.sheet.kind, afterPop: afterPop.length }) };
 })();
 </script>
 </body>
