@@ -3882,9 +3882,9 @@ function rankToday(id, refId, after) {
 /* heure choisie : la tâche prend place dans Aujourd'hui après la dernière tâche à heure plus tôt ou égale, sinon avant la
    première à heure plus tardive ; tord renuméroté de 1 à n. Ensuite le glisser reste libre. Sans autre tâche à heure : rang inchangé */
 function placeByTime(id) {
-  const x = D.tasks[id]; if (!x || !x.time) return;
+  const x = D.tasks[id]; if (!x || !x.time || x.due > dkey()) return;         // programmée un autre jour : rang inchangé
   const its = todayTops(); if (!its.includes(x)) return;            // pas dans la journée (sous-tâche d'un bloc, autre jour)
-  const rest = its.filter(t => t !== x), tm = t => t.time || '';
+  const rest = its.filter(t => t !== x), tm = t => t.due > dkey() ? '' : t.time || '';
   let at = -1; rest.forEach((it, i) => { if (tm(it) && tm(it) <= x.time) at = i + 1; });
   if (at < 0) at = rest.findIndex(it => tm(it) > x.time);
   if (at < 0) return;
@@ -3893,7 +3893,7 @@ function placeByTime(id) {
 }
 function viewToday() {
   const k = dkey(), its = todayTops();
-  const td = Object.values(D.tasks).filter(t => t.done && t.due && (t.due === k || (t.due < k && t.doneAt && dkey(new Date(t.doneAt)) === k))).length, tot = tasksToday(k).length + td;
+  const td = Object.values(D.tasks).filter(t => t.done && t.due && (t.due === k || ((t.due < k || t.pri) && t.doneAt && dkey(new Date(t.doneAt)) === k))).length, tot = tasksToday(k).length + td;
   let html = `<div class="card c sbox" data-kind="today">`;
   html += `<label class="add byfab"><span class="plus">${IC.plus}</span><input data-add="task-today" placeholder="Ajouter une tâche" enterkeyhint="done" autocomplete="off"></label>`;
   html += its.length ? `<div class="rows" data-today="1">${its.map(todayBlock).join('')}</div>`
@@ -3902,8 +3902,9 @@ function viewToday() {
   const sum = tot ? `<div class="sum c"><span>${td} sur ${tot}</span><div class="pbar"><b style="width:${Math.round(td / tot * 100)}%"></b></div></div>` : '';
   return `<div class="today"><div class="tmain">${sum}${html}${its.length > 1 ? '<p class="hint c">Glissez une tâche (appui long au doigt) pour changer son rang, vers la droite pour en faire une sous-tâche, vers la gauche pour l’en sortir.</p>' : ''}</div></div>`;
 }
-/* dans Aujourd'hui : tâche non terminée datée d'aujourd'hui ou en retard (étoile). Elle quitte alors l'onglet Projet */
-const inToday = (t, k = dkey()) => !t.done && !!t.due && t.due <= k && !taskOff(t);   // projet en stand by ou clos : la tâche reste dans l'onglet Projet
+/* dans Priorités : tâche non terminée datée d'aujourd'hui ou en retard (étoile), ou priorité programmée un jour futur (pri, demande de
+   Romain du 19 déc. 2026 : elle y reste en attendant son jour). Elle quitte alors l'onglet Projet */
+const inToday = (t, k = dkey()) => !t.done && ((!!t.due && t.due <= k) || !!t.pri) && !taskOff(t);   // projet en stand by ou clos : la tâche reste dans l'onglet Projet
 function tasksToday(k = dkey()) {
   const lo = {}; listsSorted().forEach((l, i) => { lo[l.id] = i; });
   const top = t => (t.parentId && D.tasks[t.parentId]) || t;
@@ -4365,9 +4366,9 @@ document.addEventListener('click', async e => {
       endEdit(); addSub(id); break;
     }
     case 'tm-move': closeMenu(); if (V.edit !== id) endEdit(); moveTask(id, a.dataset.v); render(false); break;   // depuis la page : elle reste ouverte
-    case 'task-today': {                                       // étoile : arrivée datée d'aujourd'hui, en tête d'Aujourd'hui ; déjà dedans : retirée (de l'Agenda aussi)
-      const t = D.tasks[id];
-      if (t) { const inn = inToday(t); put('tasks', { ...t, due: inn ? null : dkey(), ...(inn ? { time: null, end: null } : {}), tord: inn ? null : -Date.now() }); render(false); }
+    case 'task-today': {                                       // étoile : arrivée datée d'aujourd'hui, en tête de Priorités ; déjà dedans : retirée (de l'Agenda aussi)
+      const t = D.tasks[id];                                   // programmée un jour futur : seule l'étoile change (pri), le créneau reste
+      if (t) { const inn = inToday(t), fut = slot(t) && t.due > dkey(); put('tasks', { ...t, ...(fut ? { pri: inn ? null : true } : { pri: null, due: inn ? null : dkey(), ...(inn ? { time: null, end: null } : {}) }), tord: inn ? null : -Date.now() }); render(false); }
       break;
     }
     case 'task-del': {
@@ -4863,7 +4864,7 @@ function sortEnd(cancelled) {
 
 // ▼ Programmer une tâche (15 déc. 2026, demande de Romain)
 /* une tâche programmée = due (jour) + time et end (« HH:MM », end jusqu'à 24:00). due est aussi la date de l'étoile : programmée
-   aujourd'hui, la tâche est dans Aujourd'hui ; programmée plus tard, elle y arrive ce jour-là. time sans end (heure saisie avant
+   aujourd'hui, la tâche est dans Priorités ; programmée plus tard, elle y reste si elle y était (pri), sinon elle y arrive ce jour-là. time sans end (heure saisie avant
    l'Agenda) : 1 heure. Sans time, la tâche n'est pas dans l'Agenda */
 const AH = 56, STEP = 15;                                         // px par heure (CSS .ag-b, .ag-c) ; pas de 15 minutes
 const mins = v => { const [h, m] = v.split(':').map(Number); return h * 60 + m; };
@@ -4876,14 +4877,14 @@ function slot(t) {
 const slotLabel = t => { const x = slot(t); return hhmm(x.s) + ' – ' + hhmm(x.e); };
 function setPlan(id, due, s, e) {
   const t = D.tasks[id]; if (!t) return;
-  const was = inToday(t), x = { ...t, due, time: hhmm(s), end: hhmm(e) }, is = inToday(x);
+  const was = inToday(t), x = { ...t, due, time: hhmm(s), end: hhmm(e), pri: due > dkey() && (was || t.pri) ? true : null }, is = inToday(x);   // une priorité le reste, même programmée un jour futur
   put('tasks', { ...x, tord: !is ? null : was ? t.tord ?? null : -Date.now() });
   placeByTime(id);
 }
 /* retirée de l'Agenda : une tâche d'Aujourd'hui garde son étoile (datée d'aujourd'hui si elle était en retard), une autre n'a plus de date */
 function unplan(id) {
   const t = D.tasks[id]; if (!t) return;
-  put('tasks', { ...t, time: null, end: null, due: t.done ? t.due : inToday(t) ? dkey() : null });
+  put('tasks', { ...t, time: null, end: null, due: t.done ? t.due : inToday(t) || t.pri ? dkey() : null, pri: null });
 }
 const durLabel = n => n < 60 ? n + ' min' : Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + String(n % 60).padStart(2, '0') : '');
 function timeOpts(from, to, cur, lab) {
