@@ -1146,7 +1146,7 @@ body.td-tpopen #td-fab{display:none!important}
 .td .ptd .sec-h svg{width:15px;height:15px;fill:currentColor}
 .td .ptd .card{border-color:#cfe6f7}
 /* Agenda (viewAgenda) : semaine sur ordinateur, un jour sur téléphone ; 56 px par heure (AH) */
-#td-root.ag-on{max-width:none;height:100vh;display:flex;flex-direction:column;padding-bottom:20px}
+#td-root.ag-on{max-width:none;height:100vh;display:flex;flex-direction:column;padding:0 24px 20px}
 .td .hdr.agn{padding-bottom:14px}
 .td .hdr.agn .hd-title{display:flex;align-items:center;gap:10px;font-size:24px}
 .td .agn .mo::first-letter{text-transform:uppercase}
@@ -1180,6 +1180,13 @@ body.td-tpopen #td-fab{display:none!important}
 .td .ag-d b{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;letter-spacing:0;color:var(--text)}
 .td .ag-d.now{color:var(--accent-ink)}
 .td .ag-d.now b{background:var(--accent);color:#fff}
+.td .ag.one .ag-d.now:not(.sel) b{background:none;color:var(--accent-ink)}
+.td .ag.one .ag-d.sel:not(.now) b{background:var(--accent-soft);color:var(--accent-ink)}
+@media(hover:hover){.td .ag-d:not(.now):hover b{background:var(--surface2)}}
+/* Jour | Semaine (ordinateur) */
+.td .agvu{display:flex;flex:none;height:34px;box-sizing:border-box;padding:2px;border:1px solid var(--border-default);border-radius:99px;background:var(--surface)}
+.td .agvu button{padding:0 14px;border-radius:99px;font-size:13px;font-weight:700;color:var(--muted)}
+.td .agvu button.on{background:var(--accent);color:#fff}
 .td .ag-s{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
 .td .ag-b{display:flex;position:relative;height:1344px;user-select:none;-webkit-user-select:none}
 .td .ag-g span{position:absolute;right:8px;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -1187,15 +1194,19 @@ body.td-tpopen #td-fab{display:none!important}
 .td .ag-c.now{background-color:color-mix(in srgb,var(--deep-blue-50) 45%,transparent)}
 .td .ag-now{position:absolute;left:0;right:0;height:2px;background:var(--danger);z-index:0;pointer-events:none}
 .td .ag-now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--danger)}
-.td .agv{position:absolute;box-sizing:border-box;overflow:hidden;padding:4px 7px;border-radius:7px;border:1px solid var(--surface);background:var(--accent);color:#fff;font-size:12px;line-height:1.25;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;z-index:1}
-.td .agv b{display:block;font-weight:700;overflow-wrap:break-word;hyphens:auto}
+.td .agv{position:absolute;box-sizing:border-box;overflow:hidden;padding:3px 6px;border-radius:7px;border:1px solid var(--surface);background:var(--accent);color:#fff;font:700 12px/14px 'Nunito','Montserrat',sans-serif;display:flex;flex-flow:column wrap;align-content:flex-start;gap:0 12px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;z-index:1}
+/* texte lisible (demande de Romain, 19 déc. 2026) : Nunito, plus étroite que Montserrat ; aucun mot coupé par un tiret ; --n = lignes entières
+   qui tiennent dans la case (agDay), la dernière finit par « … ». L'heure n'apparaît que s'il reste une ligne : sinon elle passe dans une
+   seconde colonne (column wrap), hors de la case */
+.td .agv b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--n,3);overflow:hidden;flex:none;width:100%;font-weight:700;overflow-wrap:break-word}
 .td .agv .pn{display:inline-block;margin-right:5px;color:var(--ekopak-light-blue);font-weight:800}   /* numéro du projet (demande de Romain, 19 déc. 2026) */
 .td .agv.done .pn{color:inherit}
-.td .agv small{display:block;font-size:11px;font-weight:600;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.td .agv.sm{display:flex;gap:6px;align-items:center;padding:0 7px;white-space:nowrap}
-.td .agv.sm b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:1}
-.td .agv.sm small{flex:none;font-size:10px;line-height:1}
-@media(min-width:601px){.td .agv.sm:has(.pn):not(.lift) small{display:none}}   /* tâche courte : le numéro et le nom d'abord, l'heure revient pendant le glisser (colonne étroite de la semaine) */
+.td .agv small{display:block;flex:none;width:100%;font-size:11px;font-weight:600;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.td .agv.sm{flex-flow:row nowrap;align-items:center;gap:6px;padding:0 6px}
+.td .agv.sm b{flex:0 1 auto;width:auto;min-width:0;font-size:11.5px;line-height:12px}
+.td .agv.sm small{width:auto;font-size:10px;line-height:12px}
+.td .ag.wk .agv.sm:not(.lift) small{display:none}   /* semaine, tâche courte : le nom d'abord, l'heure revient pendant le glisser */
+@media(min-width:601px){.td .ag.one .agv:not(.sm){font-size:14px;line-height:17px}.td .ag.one .agv:not(.sm) small{font-size:12px}}   /* vue jour : plus grand (17 px par ligne, répété dans viewAgenda) */
 .td .agv.done{background:color-mix(in srgb,var(--sage) 14%,var(--surface));border-color:color-mix(in srgb,var(--sage) 45%,var(--surface));color:var(--muted);cursor:pointer}
 .td .agv .ok{display:inline-flex;flex:none;align-items:center;justify-content:center;width:14px;height:14px;margin-right:5px;border-radius:50%;background:var(--sage);color:#fff;vertical-align:-2px}
 .td .agv .ok svg{width:9px;height:9px}
@@ -1205,6 +1216,9 @@ body.td-tpopen #td-fab{display:none!important}
 .td .agv:not(.done)::before,.td .agv:not(.done)::after{content:"";position:absolute;left:0;right:0;height:min(7px,25%);cursor:ns-resize}
 .td .agv::before{top:0}
 .td .agv::after{bottom:0}
+.td .agv.lift:not(.sm){flex-wrap:nowrap}
+.td .agv.lift small{order:-1}   /* pendant le glisser, l'heure d'abord */
+.td .agv.lift:not(.sm) b{display:block}
 .td .agv.lift{z-index:5;box-shadow:var(--shadow-lift);opacity:.94;will-change:transform}
 .td .ag-nw{position:absolute;left:0;width:calc(100% - 4px);box-sizing:border-box;overflow:hidden;padding:4px 7px;border-radius:7px;background:var(--accent);color:#fff;font-size:11px;font-weight:600;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:.82;box-shadow:var(--shadow-lift);z-index:4;pointer-events:none}
 .td .ag-nw.sm{padding:1px 7px}
@@ -1348,15 +1362,13 @@ body.td-resize,body.td-resize *{cursor:ns-resize!important}
   .td .lgrid>.lcol,.td .lgrid>.newl,.td .lgrid>.card,.td .lgrid>.ptd{margin:18px 0 0}
   .td .board{grid-template-columns:minmax(0,1fr);gap:12px;padding-top:6px}
   .td .pcol{min-height:0}
-  #td-root.ag-on{height:calc(100vh - 63px);height:calc(100dvh - var(--tabbar-h));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  #td-root.ag-on{height:calc(100vh - 63px);height:calc(100dvh - var(--tabbar-h));padding:0 14px calc(12px + env(safe-area-inset-bottom))}
   .main.main-td:has(.ag-on){min-height:0}
-  .td .hdr.agn .hd-sub{display:none}
+  .td .hdr.agn .hd-sub,.td .agvu{display:none}
   .td .hdr.agn .hd-title{font-size:19px;gap:4px}
   .td .ag-h .ag-g{display:none}
   .td .ag-h{scrollbar-gutter:auto}
   .td .ag-d b{width:30px;height:30px;font-size:15px}
-  .td .ag-d.now:not(.sel) b{background:none;color:var(--accent-ink)}
-  .td .ag-d.sel:not(.now) b{background:var(--accent-soft);color:var(--accent-ink)}
   .td-menu.plan select,.td-menu.plan textarea.nf{font-size:16px}
   .td input,.td textarea,.td select,.td-menu input{font-size:16px!important}
   .td .byfab:not(.open){display:none!important}
@@ -3700,8 +3712,8 @@ const IC = {
 
 /* ───────────── État ───────────── */
 const D = new Proxy({}, { get: (_, k) => S.td[k] });          // D.tasks, D.lists, D.cats : toujours le S.td courant (remplacé à chaque chargement cloud)
-const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, all: false, chain: null, ag: null, agY: null, nw: null, see: null, agp: false };   // état de vue, non persisté, sauf la catégorie choisie ; all : page « Tous les projets » à la place du projet ; chain : sous-tâche en cours de saisie enchaînée (addSub) ; ag : jour affiché dans l'Agenda (null = aujourd'hui), agY : son défilement ; nw : créneau { d, s, e } de la tâche en cours d'ajout dans l'Agenda (openNew) ; see : tâche à amener à l'écran au prochain rendu
-try { V.cat = localStorage.getItem('mytodo-cat') || ''; V.agp = localStorage.getItem('mytodo-ag-volet') === '1'; } catch (e) {}   // agp : volet « À programmer » de l'Agenda ouvert, retenu sur l'appareil
+const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, all: false, chain: null, ag: null, agY: null, nw: null, see: null, agp: false, agj: false };   // état de vue, non persisté, sauf la catégorie choisie ; all : page « Tous les projets » à la place du projet ; chain : sous-tâche en cours de saisie enchaînée (addSub) ; ag : jour affiché dans l'Agenda (null = aujourd'hui), agY : son défilement ; nw : créneau { d, s, e } de la tâche en cours d'ajout dans l'Agenda (openNew) ; see : tâche à amener à l'écran au prochain rendu
+try { V.cat = localStorage.getItem('mytodo-cat') || ''; V.agp = localStorage.getItem('mytodo-ag-volet') === '1'; V.agj = localStorage.getItem('mytodo-ag-vue') === 'jour'; } catch (e) {}   // agp : volet « À programmer » de l'Agenda ouvert, retenu sur l'appareil ; agj : vue d'un jour, de même
 const tab = () => S.tab === 'tasks' || S.tab === 'agenda' ? S.tab : 'today';
 const M = () => document.getElementById('td-root');
 const main = { querySelector: s => { const r = M(); return r ? r.querySelector(s) : null; }, querySelectorAll: s => { const r = M(); return r ? r.querySelectorAll(s) : []; }, contains: el => { const r = M(); return !!r && r.contains(el); } };
@@ -4344,6 +4356,8 @@ document.addEventListener('click', async e => {
       openNew(a.dataset.d, s, s + 60); break;
     }
     case 'ag-nav': V.ag = a.dataset.v || null; render(false); break;
+    case 'ag-view':                                            // Jour | Semaine, ou un jour touché en tête de la semaine (data-d)
+      V.agj = a.dataset.v === 'jour'; if (a.dataset.d) V.ag = a.dataset.d; try { localStorage.setItem('mytodo-ag-vue', V.agj ? 'jour' : ''); } catch (e) {} refocus = '.agvu .on'; render(false); break;
     case 'ag-panel': V.agp = !V.agp; try { localStorage.setItem('mytodo-ag-volet', V.agp ? '1' : ''); } catch (e) {} refocus = '.agb'; render(false); break;
     case 'tm-sub': {
       closeMenu();
@@ -4882,7 +4896,7 @@ const nextHalf = () => { const d = new Date(); return Math.min(1380, Math.ceil((
 /* sur ordinateur, panneau à côté du créneau r plutôt que dessous */
 function beside(m, r) {
   const w = m.offsetWidth, h = m.offsetHeight;
-  m.style.left = (r.right + w + 20 < innerWidth ? r.right + 8 : Math.max(12, r.left - w - 8)) + 'px';
+  m.style.left = (r.right + w + 20 < innerWidth ? r.right + 8 : r.width > w * 1.5 ? r.right - w - 12 : Math.max(12, r.left - w - 8)) + 'px';   // vue jour : dans la case, à droite
   m.style.top = Math.max(12, Math.min(r.top, innerHeight - h - 12)) + 'px';
 }
 /* projets où ranger une tâche, pour les panneaux de l'Agenda : « Sans projet », puis comme « Déplacer vers », par statut et par ordre
@@ -4985,27 +4999,27 @@ function openTask(id) {
 }
 
 // ▼ Agenda (15 déc. 2026, demande de Romain)
-/* tâches programmées dans une grille de 24 h, comme Google Agenda : semaine du lundi au dimanche sur ordinateur, un jour sur téléphone
-   avec la semaine en bandeau. Glisser une tâche la déplace (heure, jour), glisser son bord haut ou bas change le début ou la fin, par pas
+/* tâches programmées dans une grille de 24 h, comme Google Agenda : semaine du lundi au dimanche ou un seul jour sur ordinateur (V.agj,
+   boutons Jour | Semaine, demande de Romain du 19 déc. 2026), un jour sur téléphone ; vue d'un jour : la semaine en bandeau. Glisser une tâche la déplace (heure, jour), glisser son bord haut ou bas change le début ou la fin, par pas
    de 15 minutes ; la toucher ouvre openPlan. Pendant le glisser, la tâche suit le pointeur au pixel près, une image à la fois (agFrame) ;
    l'heure affichée et le cadre pointillé (.ag-gh) donnent la place arrondie, qu'elle rejoint en 160 ms au lâcher (agSettle). Une tâche terminée reste affichée, en vert pâle, cochée et barrée, sans glisser, jusqu'à ce qu'on la retire ou la supprime
    depuis son panneau */
 const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); };
 const agNow = () => { const d = new Date(); return (d.getHours() * 60 + d.getMinutes()) / 60 * AH; };
 function viewAgenda() {
-  const k = dkey(), cur = V.ag || k, one = !wide(), mon = addDays(cur, -((parseKey(cur).getDay() + 6) % 7));
+  const k = dkey(), cur = V.ag || k, one = !wide() || V.agj, mon = addDays(cur, -((parseKey(cur).getDay() + 6) % 7));
   const week = Array.from({ length: 7 }, (_, i) => addDays(mon, i)), days = one ? [cur] : week;
   const a = parseKey(days[0]), z = parseKey(days[days.length - 1]), ya = a.getFullYear(), yz = z.getFullYear();
-  const title = (a.getMonth() === z.getMonth() ? '' : MOIS[a.getMonth()] + (ya !== yz ? ' ' + ya : '') + ' – ') + MOIS[z.getMonth()] + ' ' + yz;
+  const title = wide() && one ? JOURS[a.getDay()] + ' ' + a.getDate() + ' ' + MOIS[a.getMonth()] + ' ' + ya : (a.getMonth() === z.getMonth() ? '' : MOIS[a.getMonth()] + (ya !== yz ? ' ' + ya : '') + ' – ') + MOIS[z.getMonth()] + ' ' + yz;
   const nav = (n, cls, lab) => `<button class="ibtn ${cls}" data-act="ag-nav" data-v="${addDays(cur, n)}" aria-label="${lab}">${IC.chev}</button>`;
   const head = week.map(d => {
     const txt = `${COURT[parseKey(d).getDay()]}<b>${parseKey(d).getDate()}</b>`, cls = `ag-d ${d === k ? 'now' : ''} ${one && d === cur ? 'sel' : ''}`;
-    return one ? `<button class="${cls}" data-act="ag-nav" data-v="${d}">${txt}</button>` : `<div class="${cls}">${txt}</div>`;
+    return one ? `<button class="${cls}" data-act="ag-nav" data-v="${d}">${txt}</button>` : `<button class="${cls}" data-act="ag-view" data-v="jour" data-d="${d}" title="Voir cette journée">${txt}</button>`;
   }).join('');
   const hours = Array.from({ length: 23 }, (_, i) => `<span style="top:${(i + 1) * AH}px">${hhmm((i + 1) * 60)}</span>`).join('');
-  const col = d => `<div class="ag-c ${d === k ? 'now' : ''}" data-act="ag-add" data-d="${d}">${agDay(d)}${d === k ? `<div class="ag-now" style="top:${agNow()}px"></div>` : ''}</div>`;
-  return `<header class="hdr agn"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title"><button class="tdy" data-act="ag-nav" data-v="">Aujourd’hui</button>${nav(one ? -1 : -7, 'pv', one ? 'Jour précédent' : 'Semaine précédente')}${nav(one ? 1 : 7, '', one ? 'Jour suivant' : 'Semaine suivante')}<span class="mo">${title}</span></h1></div><button class="agb ${V.agp ? 'on' : ''}" data-act="ag-panel" aria-expanded="${V.agp}">À programmer<span class="n">${agTodo().length}</span></button></header>
-    <div class="ag-w"><div class="card ag"><div class="ag-h"><div class="ag-g"></div>${head}</div><div class="ag-s"><div class="ag-b"><div class="ag-g">${hours}</div>${days.map(col).join('')}</div></div></div>${V.agp ? agPanel() : ''}</div>`;
+  const col = d => `<div class="ag-c ${d === k ? 'now' : ''}" data-act="ag-add" data-d="${d}">${agDay(d, wide() && one ? 17 : 14)}${d === k ? `<div class="ag-now" style="top:${agNow()}px"></div>` : ''}</div>`;
+  return `<header class="hdr agn"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title"><button class="tdy" data-act="ag-nav" data-v="">Aujourd’hui</button>${nav(one ? -1 : -7, 'pv', one ? 'Jour précédent' : 'Semaine précédente')}${nav(one ? 1 : 7, '', one ? 'Jour suivant' : 'Semaine suivante')}<span class="mo">${title}</span></h1></div><div class="agvu" role="group" aria-label="Vue">${[['jour', 'Jour'], ['semaine', 'Semaine']].map(([v, l]) => `<button class="${(v === 'jour') === V.agj ? 'on' : ''}" aria-pressed="${(v === 'jour') === V.agj}" data-act="ag-view" data-v="${v}">${l}</button>`).join('')}</div><button class="agb ${V.agp ? 'on' : ''}" data-act="ag-panel" aria-expanded="${V.agp}">À programmer<span class="n">${agTodo().length}</span></button></header>
+    <div class="ag-w"><div class="card ag ${one ? 'one' : 'wk'}"><div class="ag-h"><div class="ag-g"></div>${head}</div><div class="ag-s"><div class="ag-b"><div class="ag-g">${hours}</div>${days.map(col).join('')}</div></div></div>${V.agp ? agPanel() : ''}</div>`;
 }
 /* volet « À programmer » (19 déc. 2026, demande de Romain ; version A du canevas Claude Design) : les tâches de l'onglet Priorités sans
    créneau, ou dont le créneau est d'un jour passé, dans l'ordre de l'onglet. Les glisser dans la grille les programme (AG, mode in) ;
@@ -5021,7 +5035,7 @@ function agPanel() {
 /* numéro du projet devant le nom ; projet sans numéro (Général) : rien */
 const agNum = t => { const l = D.lists[t.listId], p = l && D.cats[listCat(l)]; return p && p.num ? `<span class="pn">${esc(p.num)}</span>` : ''; };
 /* tâches d'un jour ; celles qui se chevauchent se partagent la largeur, en colonnes, groupe par groupe */
-function agDay(d) {
+function agDay(d, lh) {
   const evs = Object.values(D.tasks).filter(t => t.due === d && slot(t)).map(t => ({ t, ...slot(t) })).sort((a, b) => a.s - b.s || b.e - a.e || a.t.id.localeCompare(b.t.id));
   let grp = [], ends = [], max = -1;
   const close = () => { grp.forEach(x => { x.n = ends.length; }); grp = []; ends = []; max = -1; };
@@ -5032,7 +5046,9 @@ function agDay(d) {
   });
   close();
   const ok = `<span class="ok" role="img" aria-label="Terminée">${IC.check}</span>`;
-  return evs.map(({ t, s, e, c, n }) => `<div class="agv ${e - s < 45 ? 'sm' : ''} ${t.done ? 'done' : ''}" data-act="ag-open" data-id="${t.id}" style="top:${s / 60 * AH}px;height:${(e - s) / 60 * AH}px;left:${c / n * 100}%;width:calc(${100 / n}% - 4px)">${t.done && e - s < 45 ? ok : ''}<b>${t.done && e - s >= 45 ? ok : ''}${agNum(t)}${esc(t.title)}</b><small>${hhmm(s)} – ${hhmm(e)}</small></div>`).join('');
+  const lines = d => d < 30 ? 1 : d < 45 ? 2 : Math.floor((d / 60 * AH - 8) / lh);   // lignes de lh px dans la case, bordures et marges ôtées ; 12 px pour une tâche courte
+  const tip = t => { const l = D.lists[t.listId], p = l && l.id !== 'inbox' && D.cats[listCat(l)]; return p ? catLabel(p) + '\n' : ''; };   // au survol : projet, nom entier, heures
+  return evs.map(({ t, s, e, c, n }) => `<div class="agv ${e - s < 45 ? 'sm' : ''} ${t.done ? 'done' : ''}" data-act="ag-open" data-id="${t.id}" title="${esc(tip(t) + t.title)}&#10;${hhmm(s)} – ${hhmm(e)}" style="--n:${lines(e - s)};top:${s / 60 * AH}px;height:${(e - s) / 60 * AH}px;left:${c / n * 100}%;width:calc(${100 / n}% - 4px)">${t.done && e - s < 45 ? ok : ''}<b>${t.done && e - s >= 45 ? ok : ''}${agNum(t)}${esc(t.title)}</b><small>${hhmm(s)} – ${hhmm(e)}</small></div>`).join('');
 }
 setInterval(() => { const l = document.querySelector('.ag-now'); if (l) l.style.top = agNow() + 'px'; }, 60000);
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('ag-s')) V.agY = e.target.scrollTop; }, true);
@@ -5081,7 +5097,7 @@ function agLift() {
   g.xa = g.cols[0].l - r.left; g.xb = g.cols[g.cols.length - 1].r - r.right;
   if (g.mode === 'in') {
     const t = D.tasks[g.id], f = document.createElement('div');
-    f.className = 'agv agf' + (g.e0 < 45 ? ' sm' : ''); f.style.width = g.cols[0].r - g.cols[0].l - 4 + 'px'; f.style.height = g.e0 / 60 * AH + 'px';
+    f.className = 'agv agf' + (g.e0 < 45 ? ' sm' : ''); f.style.width = Math.min(240, g.cols[0].r - g.cols[0].l - 4) + 'px'; f.style.height = g.e0 / 60 * AH + 'px';
     f.innerHTML = `<small></small><b>${agNum(t)}${esc(t.title)}</b>`;   // l'heure d'abord : un numéro long la pousserait hors de la case
     M().appendChild(f); g.src.classList.add('src'); g.el = f;
   }
