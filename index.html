@@ -1155,6 +1155,25 @@ body.td-tpopen #td-fab{display:none!important}
 .td .agn .ibtn.pv svg{transform:rotate(180deg)}
 .td .agn .tdy{height:34px;padding:0 14px;border:1px solid var(--border-default);border-radius:99px;background:var(--surface);font-size:13px;font-weight:700;letter-spacing:0}
 .td .card.ag{flex:1;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.td .ag-w{flex:1;min-height:0;display:flex;gap:16px}
+.td .ag-w .card.ag{min-width:0}
+/* volet « À programmer » (agPanel) : ordinateur seulement, à partir de 1 024 px */
+.td .agb,.td .agp{display:none}
+@media(min-width:1024px){
+  .td .agb{display:flex;align-items:center;gap:8px;flex:none;height:34px;padding:0 8px 0 14px;border:1px solid var(--border-default);border-radius:99px;background:var(--surface);font-size:13px;font-weight:700}
+  .td .agb.on{border-color:var(--accent);background:var(--accent-soft)}
+  .td .agb .n{min-width:20px;height:20px;box-sizing:border-box;padding:0 6px;border-radius:99px;background:var(--accent);color:#fff;font-size:11px;line-height:20px;text-align:center}
+  .td .agp{display:flex;flex-direction:column;flex:none;width:260px;box-sizing:border-box;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
+}
+.td .agp h2{flex:none;margin:0;padding:14px 14px 10px;font-size:15px;font-weight:800}
+.td .agp .pl{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 14px 14px}
+.td .agp .pt1{flex:none;box-sizing:border-box;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow-xs);text-align:left;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.td .agp .pt1:hover{border-color:var(--border-default)}
+.td .agp .pt1 b{display:block;font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.td .agp .pt1 small{display:block;margin-top:2px;font-size:11px;font-weight:600;color:var(--muted)}
+.td .agp .pt1.src{opacity:.35}
+.td .agp .empty{padding:4px 0;font-size:13px}
+.td .agv.agf{position:fixed;left:0;top:0;z-index:60;pointer-events:none}   /* tâche tenue, du volet à la grille */
 .td .ag-h{display:flex;flex:none;overflow:hidden;scrollbar-gutter:stable;border-bottom:1px solid var(--line)}
 .td .ag-g{width:52px;flex:none;position:relative}
 .td .ag-d{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
@@ -1712,7 +1731,7 @@ function render(){
   /* Sidebar */
   // Onglet Temps désactivé (août 2026) — pour le réactiver : remettre {k:"time",l:"Temps",i:SB_ICONS.time} ci-dessous et retirer "time" de la redirection plus bas. rTS, le CSS et S.timesheet sont conservés intacts.
   // Onglet Prix désactivé (août 2026, base de prix migrée vers le coffre Obsidian) — pour le réactiver : remettre {k:"price",l:"Prix",i:SB_ICONS.price} ci-dessous et retirer "price" de la redirection plus bas. rPL, les helpers pl*, le CSS et S.priceLib sont conservés intacts.
-  const tabs=[{k:"today",l:"Aujourd'hui",i:SB_ICONS.tdToday},{k:"agenda",l:"Agenda",i:SB_ICONS.tdAgenda},{k:"tasks",l:"Projet",i:SB_ICONS.tdTasks},{k:"crm",l:"Fournisseurs",i:SB_ICONS.crm}];
+  const tabs=[{k:"today",l:"Priorités",i:SB_ICONS.tdToday},{k:"agenda",l:"Agenda",i:SB_ICONS.tdAgenda},{k:"tasks",l:"Projet",i:SB_ICONS.tdTasks},{k:"crm",l:"Fournisseurs",i:SB_ICONS.crm}];
   const _td=typeof TD!=='undefined';
   let sb=`<div class="sidebar"><div class="sb-head"><div class="sb-logo" title="MyTodo">${SB_LOGO}</div><div class="sb-brand">MyTodo<small>${_td?esc(TD.dateLabel()):""}</small></div></div>`;
   tabs.forEach(t=>{sb+=`<button class="sb-btn sb-${t.k} ${S.tab===t.k?"on":""}" onclick="sT('${t.k}')">${t.i}<span>${t.l}</span></button>`;if(t.k==="tasks"&&_td)sb+=TD.navCats()});
@@ -3681,8 +3700,8 @@ const IC = {
 
 /* ───────────── État ───────────── */
 const D = new Proxy({}, { get: (_, k) => S.td[k] });          // D.tasks, D.lists, D.cats : toujours le S.td courant (remplacé à chaque chargement cloud)
-const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, all: false, chain: null, ag: null, agY: null, nw: null, see: null };   // état de vue, non persisté, sauf la catégorie choisie ; all : page « Tous les projets » à la place du projet ; chain : sous-tâche en cours de saisie enchaînée (addSub) ; ag : jour affiché dans l'Agenda (null = aujourd'hui), agY : son défilement ; nw : créneau { d, s, e } de la tâche en cours d'ajout dans l'Agenda (openNew) ; see : tâche à amener à l'écran au prochain rendu
-try { V.cat = localStorage.getItem('mytodo-cat') || ''; } catch (e) {}
+const V = { sheet: null, doneOpen: {}, cat: '', fab: null, edit: null, all: false, chain: null, ag: null, agY: null, nw: null, see: null, agp: false };   // état de vue, non persisté, sauf la catégorie choisie ; all : page « Tous les projets » à la place du projet ; chain : sous-tâche en cours de saisie enchaînée (addSub) ; ag : jour affiché dans l'Agenda (null = aujourd'hui), agY : son défilement ; nw : créneau { d, s, e } de la tâche en cours d'ajout dans l'Agenda (openNew) ; see : tâche à amener à l'écran au prochain rendu
+try { V.cat = localStorage.getItem('mytodo-cat') || ''; V.agp = localStorage.getItem('mytodo-ag-volet') === '1'; } catch (e) {}   // agp : volet « À programmer » de l'Agenda ouvert, retenu sur l'appareil
 const tab = () => S.tab === 'tasks' || S.tab === 'agenda' ? S.tab : 'today';
 const M = () => document.getElementById('td-root');
 const main = { querySelector: s => { const r = M(); return r ? r.querySelector(s) : null; }, querySelectorAll: s => { const r = M(); return r ? r.querySelectorAll(s) : []; }, contains: el => { const r = M(); return !!r && r.contains(el); } };
@@ -3787,7 +3806,7 @@ function render(cascade) {
   if (V.edit && !D.tasks[V.edit]) V.edit = null;          // tâche supprimée (autre appareil) pendant son édition
   const tb = tab(), isCat = tb === 'tasks';
   const all = isCat && V.all;
-  const view = () => tb === 'agenda' ? viewAgenda() : `<header class="hdr${isCat ? ' cat' : ''}"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title c">${all ? 'Tous les projets' : isCat ? catHead() : 'Aujourd’hui'}</h1></div></header>` + (tb === 'today' ? viewToday() : all ? viewAll() : viewTasks());
+  const view = () => tb === 'agenda' ? viewAgenda() : `<header class="hdr${isCat ? ' cat' : ''}"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title c">${all ? 'Tous les projets' : isCat ? catHead() : 'Priorités'}</h1></div></header>` + (tb === 'today' ? viewToday() : all ? viewAll() : viewTasks());
   INL = wide();                                            // ordinateur : la tâche ouverte s'édite sur place, dans sa ligne (taskInline)
   let html = view();
   // ordinateur : la ligne de la tâche ouverte n'est plus à l'écran (datée d'aujourd'hui depuis l'onglet Projet, terminées repliées) : l'édition se referme
@@ -3833,7 +3852,7 @@ function syncRender() {
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (renderQueued && !DR && !SR && !AG) rr(); }, 0));
 
-/* ── Aujourd'hui ── */
+/* ── Priorités : l'onglet s'appelait « Aujourd'hui » jusqu'au 19 déc. 2026 (demande de Romain) ; le code et les commentaires gardent l'ancien nom (today, inToday) ── */
 /* Aujourd'hui, une seule carte : lignes principales dans l'ordre choisi au glisser (tord 1..n). Une arrivée (tâche créée ici ou étoilée)
    prend tord = -Date.now() : en tête, la plus récente d'abord. Sans tord : tout en haut, dans l'ordre de l'onglet Projet */
 function todayTops() {
@@ -3866,10 +3885,10 @@ function viewToday() {
   let html = `<div class="card c sbox" data-kind="today">`;
   html += `<label class="add byfab"><span class="plus">${IC.plus}</span><input data-add="task-today" placeholder="Ajouter une tâche" enterkeyhint="done" autocomplete="off"></label>`;
   html += its.length ? `<div class="rows" data-today="1">${its.map(todayBlock).join('')}</div>`
-    : `<div class="empty">Rien de prévu aujourd’hui. Ajoutez une tâche, ou touchez l’étoile d’une tâche dans <button class="link" data-act="tab" data-v="tasks">un projet</button>.</div>`;
+    : `<div class="empty">Aucune priorité. Ajoutez une tâche, ou touchez l’étoile d’une tâche dans <button class="link" data-act="tab" data-v="tasks">un projet</button>.</div>`;
   html += '</div>';
   const sum = tot ? `<div class="sum c"><span>${td} sur ${tot}</span><div class="pbar"><b style="width:${Math.round(td / tot * 100)}%"></b></div></div>` : '';
-  return `<div class="today"><div class="tmain">${sum}${html}${its.length > 1 ? '<p class="hint c">Glissez une tâche (appui long au doigt) pour changer son rang dans la journée, vers la droite pour en faire une sous-tâche, vers la gauche pour l’en sortir.</p>' : ''}</div></div>`;
+  return `<div class="today"><div class="tmain">${sum}${html}${its.length > 1 ? '<p class="hint c">Glissez une tâche (appui long au doigt) pour changer son rang, vers la droite pour en faire une sous-tâche, vers la gauche pour l’en sortir.</p>' : ''}</div></div>`;
 }
 /* dans Aujourd'hui : tâche non terminée datée d'aujourd'hui ou en retard (étoile). Elle quitte alors l'onglet Projet */
 const inToday = (t, k = dkey()) => !t.done && !!t.due && t.due <= k && !taskOff(t);   // projet en stand by ou clos : la tâche reste dans l'onglet Projet
@@ -3963,7 +3982,7 @@ function viewAll() {
   const by = catsBy();
   const card = c => { const n = openCount(c.id); return `<button class="srow pcard" data-sid="${c.id}" data-act="cat-pick" data-v="${c.id}">${IC.grip}<span class="pt"><b>${esc(catLabel(c))}</b><small>${n ? n + ' tâche' + (n > 1 ? 's' : '') + ' à faire' : 'Aucune tâche'}</small></span></button>`; };
   return `<div class="board">${CAT_GRP.map(([g, lab]) => `<section class="pcol c g-${g}"><h2><i></i>${lab}<span class="n">${by[g].length}</span></h2><div class="sbox" data-kind="board" data-g="${g}">${by[g].map(card).join('')}</div></section>`).join('')}</div>
-    <p class="hint c">Glissez un projet d’une colonne à l’autre pour changer son statut (appui long au doigt). La barre latérale ne montre que « À faire » et « En cours ». Les tâches des projets en stand by ou clos ne viennent pas dans Aujourd’hui.</p>`;
+    <p class="hint c">Glissez un projet d’une colonne à l’autre pour changer son statut (appui long au doigt). La barre latérale ne montre que « À faire » et « En cours ». Les tâches des projets en stand by ou clos ne viennent pas dans Priorités.</p>`;
 }
 // ▼ Tâches du projet qui sont dans Aujourd'hui (option 1, 10 déc. 2026)
 /* en tête de la page d'un projet : ses tâches d'Aujourd'hui (étoile, date passée), dans l'ordre d'Aujourd'hui,
@@ -3972,7 +3991,7 @@ function projToday(cur) {
   const tops = todayTops().filter(t => { const l = D.lists[t.listId]; return l && listCat(l) === cur; });
   if (!tops.length) return '';
   const rows = tops.map(t => taskRow(t, 0, false, 'ptoday') + (t.parentId ? '' : tasksOf(t.listId, t.id).filter(c => !c.done).map(c => taskRow(c, 1, false, 'ptoday')).join(''))).join('');
-  return `<section class="ptd c"><div class="sec-h">${IC.starf}Aujourd’hui<span class="n">${tops.length}</span></div><div class="card"><div class="rows" data-today="1">${rows}</div></div></section>`;
+  return `<section class="ptd c"><div class="sec-h">${IC.starf}Priorités<span class="n">${tops.length}</span></div><div class="card"><div class="rows" data-today="1">${rows}</div></div></section>`;
 }
 function listCards(ls) {
   const many = ls.length > 1;                                      // projets réordonnables par leur entête (sbox lists)
@@ -4011,7 +4030,7 @@ function taskRow(t, depth, inDone, ctx = 'tasks') {
   return `<div class="row ${ctx === 'tasks' ? '' : 'c'} ${inDone ? '' : 'trow'} ${inl ? 'tedit tinr' : ed ? 'tsel' : ''} ${t.done ? 'done' : ''}" data-tid="${t.id}" data-depth="${depth}">
   <button class="ck" data-act="task-toggle" data-id="${t.id}" aria-label="${t.done ? 'Rouvrir' : 'Terminer'}">${IC.check}</button>
   ${tx}
-  ${inDone ? '' : `<button class="ibtn star ${st ? 'on' : ''}" data-act="task-today" data-id="${t.id}" aria-pressed="${st}" aria-label="${st ? 'Retirer d’aujourd’hui' : 'Faire aujourd’hui'}">${IC.star}</button><button class="ibtn tmore" data-act="task-menu" data-id="${t.id}" aria-label="Options de la tâche">${IC.more}</button>`}</div>`;
+  ${inDone ? '' : `<button class="ibtn star ${st ? 'on' : ''}" data-act="task-today" data-id="${t.id}" aria-pressed="${st}" aria-label="${st ? 'Retirer des priorités' : 'Mettre en priorité'}">${IC.star}</button><button class="ibtn tmore" data-act="task-menu" data-id="${t.id}" aria-label="Options de la tâche">${IC.more}</button>`}</div>`;
 }
 const hidDate = (t, sed, v) => `<input type="date" data-sedit="${sed}" data-id="${t.id}" value="${esc(v || '')}" tabindex="-1" aria-hidden="true">`;
 const clrBtn = (t, v, lab) => `<button class="ibtn tp-x" data-act="tp-clear" data-id="${t.id}" data-v="${v}" aria-label="${lab}">${IC.x}</button>`;
@@ -4049,7 +4068,7 @@ function taskPage(id) {
       <input class="tp-in" data-add="sub" data-id="${t.id}" placeholder="Ajouter des tâches secondaires" enterkeyhint="done" autocomplete="off"></div></div>`;
   return `<div class="tp-scrim"></div><section class="tpage tedit ${t.done ? 'done' : ''}" role="dialog" aria-modal="true" aria-label="Tâche">
     <header class="tp-hd"><button class="ibtn" data-act="edit-close" aria-label="Retour">${IC.arrow}</button><span></span>
-      <button class="ibtn star ${st ? 'on' : ''}" data-act="task-today" data-id="${t.id}" aria-pressed="${st}" aria-label="${st ? 'Retirer d’aujourd’hui' : 'Faire aujourd’hui'}">${IC.star}</button>
+      <button class="ibtn star ${st ? 'on' : ''}" data-act="task-today" data-id="${t.id}" aria-pressed="${st}" aria-label="${st ? 'Retirer des priorités' : 'Mettre en priorité'}">${IC.star}</button>
       <button class="ibtn" data-act="task-menu" data-id="${t.id}" aria-label="Options de la tâche">${IC.more}</button></header>
     <div class="tp-body">
       <button class="tp-list" data-act="tp-list" data-id="${t.id}"><span>${l && l.id !== 'inbox' && D.cats[listCat(l)] ? `<span class="pj">${esc(catLabel(D.cats[listCat(l)]))}</span> · ` : ''}${esc(l ? listLabel(l) : 'Sans projet')}</span>${IC.down}</button>
@@ -4230,7 +4249,7 @@ function sheetCat(d) {
   return `<h2>${c ? 'Projet' : 'Nouveau projet'}</h2><input class="field" data-sedit="cat-title" value="${esc(c ? c.title : '')}" placeholder="Nom du projet" aria-label="Nom du projet" autocomplete="off">
   <label class="lab">Numéro (facultatif)</label><input class="field" data-sedit="cat-num" value="${esc(c ? c.num || '' : '')}" placeholder="Ex. : FR001.S250015" autocomplete="off">
   <label class="lab">Statut</label><select class="field" data-sedit="cat-state" aria-label="Statut du projet">${CAT_GRP.map(([g, lab]) => { const v = g === 'afaire' ? '' : g; return `<option value="${v}" ${(c ? catGrp(c) : 'afaire') === g ? 'selected' : ''}>${lab}</option>`; }).join('')}</select>
-  <p class="hint">Stand by ou Clos : les tâches restent dans le projet mais ne viennent plus dans Aujourd’hui.</p>
+  <p class="hint">Stand by ou Clos : les tâches restent dans le projet mais ne viennent plus dans Priorités.</p>
   ${c ? `<p class="hint">${n ? `${n} liste${n > 1 ? 's' : ''}. ` : ''}Pour ranger une liste ici, ouvrez son menu ⋮ et choisissez le projet.${canDel ? '' : ' Seul projet : créez-en un autre pour pouvoir le supprimer.'}</p>` : ''}
   <div class="acts">${canDel ? '<button class="btn danger" data-act="cat-del">Supprimer le projet</button>' : ''}${c ? '<button class="btn" data-act="list-save">Fermer</button>' : '<button class="btn" data-act="list-save">Créer</button>'}</div>`;
 }
@@ -4325,6 +4344,7 @@ document.addEventListener('click', async e => {
       openNew(a.dataset.d, s, s + 60); break;
     }
     case 'ag-nav': V.ag = a.dataset.v || null; render(false); break;
+    case 'ag-panel': V.agp = !V.agp; try { localStorage.setItem('mytodo-ag-volet', V.agp ? '1' : ''); } catch (e) {} refocus = '.agb'; render(false); break;
     case 'tm-sub': {
       closeMenu();
       if (!wide()) { editTask(id, `.tpage [data-add="sub"]`); break; }   // téléphone : page de la tâche, champ des tâches secondaires au focus
@@ -4886,7 +4906,7 @@ function openPlan(btn, id, ag) {
     <input type="date" data-pf="d" value="${sl || (t.due && t.due > k) ? t.due : k}" aria-label="Jour">
     <div class="pt"><select data-pf="s" data-v="${s}" aria-label="Début">${timeOpts(0, 1425, s)}</select><span>à</span><select data-pf="e" aria-label="Fin">${endOpts(s, e)}</select></div>
     <button class="go" data-act="plan-ok">${sl ? 'Enregistrer' : 'Programmer'}</button>
-    ${ag ? `<div class="pa">${t.done ? pa('plan-done', IC.check, 'Rouvrir', 'Marquer comme non terminée') : pa('plan-done', IC.check, 'Terminer', 'Marquer comme terminée') + pa('plan-edit', IC.open, 'Ouvrir', 'Ouvrir la tâche')}${pa('plan-off', IC.caloff, 'Retirer', 'Retirer de l’agenda')}${pa('task-del', IC.bin, 'Supprimer', 'Supprimer la tâche', 'del')}</div>`
+    ${ag ? `<div class="pa">${t.done ? pa('plan-done', IC.check, 'Rouvrir', 'Marquer comme non terminée') : pa('plan-done', IC.check, 'Terminer', 'Marquer comme terminée') + pa('plan-edit', IC.open, 'Ouvrir', 'Ouvrir la tâche')}${sl ? pa('plan-off', IC.caloff, 'Retirer', 'Retirer de l’agenda') : ''}${pa('task-del', IC.bin, 'Supprimer', 'Supprimer la tâche', 'del')}</div>`
       : sl ? `<button data-act="plan-off" data-id="${id}">${IC.x}Retirer de l’agenda</button>` : ''}`, true, 'plan');
   m.dataset.plan = id; m.setAttribute('role', 'dialog');
   if (!ag) return;
@@ -4984,9 +5004,22 @@ function viewAgenda() {
   }).join('');
   const hours = Array.from({ length: 23 }, (_, i) => `<span style="top:${(i + 1) * AH}px">${hhmm((i + 1) * 60)}</span>`).join('');
   const col = d => `<div class="ag-c ${d === k ? 'now' : ''}" data-act="ag-add" data-d="${d}">${agDay(d)}${d === k ? `<div class="ag-now" style="top:${agNow()}px"></div>` : ''}</div>`;
-  return `<header class="hdr agn"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title"><button class="tdy" data-act="ag-nav" data-v="">Aujourd’hui</button>${nav(one ? -1 : -7, 'pv', one ? 'Jour précédent' : 'Semaine précédente')}${nav(one ? 1 : 7, '', one ? 'Jour suivant' : 'Semaine suivante')}<span class="mo">${title}</span></h1></div></header>
-    <div class="card ag"><div class="ag-h"><div class="ag-g"></div>${head}</div><div class="ag-s"><div class="ag-b"><div class="ag-g">${hours}</div>${days.map(col).join('')}</div></div></div>`;
+  return `<header class="hdr agn"><div class="t"><p class="hd-sub">${esc(dateLabel())}</p><h1 class="hd-title"><button class="tdy" data-act="ag-nav" data-v="">Aujourd’hui</button>${nav(one ? -1 : -7, 'pv', one ? 'Jour précédent' : 'Semaine précédente')}${nav(one ? 1 : 7, '', one ? 'Jour suivant' : 'Semaine suivante')}<span class="mo">${title}</span></h1></div><button class="agb ${V.agp ? 'on' : ''}" data-act="ag-panel" aria-expanded="${V.agp}">À programmer<span class="n">${agTodo().length}</span></button></header>
+    <div class="ag-w"><div class="card ag"><div class="ag-h"><div class="ag-g"></div>${head}</div><div class="ag-s"><div class="ag-b"><div class="ag-g">${hours}</div>${days.map(col).join('')}</div></div></div>${V.agp ? agPanel() : ''}</div>`;
 }
+/* volet « À programmer » (19 déc. 2026, demande de Romain ; version A du canevas Claude Design) : les tâches de l'onglet Priorités sans
+   créneau, ou dont le créneau est d'un jour passé, dans l'ordre de l'onglet. Les glisser dans la grille les programme (AG, mode in) ;
+   les toucher ouvre openPlan. Fermé par défaut */
+const agTodo = () => todayTops().filter(t => !slot(t) || t.due < dkey());
+function agPanel() {
+  const its = agTodo().map(t => {
+    const l = D.lists[t.listId], c = l && l.id !== 'inbox' && D.cats[listCat(l)];
+    return `<button class="pt1" data-act="ag-open" data-id="${t.id}"><b>${esc(t.title)}</b>${c ? `<small>${esc(catLabel(c))}</small>` : ''}${slot(t) ? `<small>Créneau passé : ${dueLabel(t.due).toLowerCase()}, ${t.time}</small>` : ''}</button>`;
+  }).join('');
+  return `<aside class="agp" aria-label="Priorités à programmer"><h2>Priorités à programmer</h2><div class="pl">${its || '<div class="empty">Toutes les priorités ont un créneau.</div>'}</div></aside>`;
+}
+/* numéro du projet devant le nom ; projet sans numéro (Général) : rien */
+const agNum = t => { const l = D.lists[t.listId], p = l && D.cats[listCat(l)]; return p && p.num ? `<span class="pn">${esc(p.num)}</span>` : ''; };
 /* tâches d'un jour ; celles qui se chevauchent se partagent la largeur, en colonnes, groupe par groupe */
 function agDay(d) {
   const evs = Object.values(D.tasks).filter(t => t.due === d && slot(t)).map(t => ({ t, ...slot(t) })).sort((a, b) => a.s - b.s || b.e - a.e || a.t.id.localeCompare(b.t.id));
@@ -4999,17 +5032,25 @@ function agDay(d) {
   });
   close();
   const ok = `<span class="ok" role="img" aria-label="Terminée">${IC.check}</span>`;
-  const pn = t => { const l = D.lists[t.listId], p = l && D.cats[listCat(l)]; return p && p.num ? `<span class="pn">${esc(p.num)}</span>` : ''; };   // projet sans numéro (Général) : rien
-  return evs.map(({ t, s, e, c, n }) => `<div class="agv ${e - s < 45 ? 'sm' : ''} ${t.done ? 'done' : ''}" data-act="ag-open" data-id="${t.id}" style="top:${s / 60 * AH}px;height:${(e - s) / 60 * AH}px;left:${c / n * 100}%;width:calc(${100 / n}% - 4px)">${t.done && e - s < 45 ? ok : ''}<b>${t.done && e - s >= 45 ? ok : ''}${pn(t)}${esc(t.title)}</b><small>${hhmm(s)} – ${hhmm(e)}</small></div>`).join('');
+  return evs.map(({ t, s, e, c, n }) => `<div class="agv ${e - s < 45 ? 'sm' : ''} ${t.done ? 'done' : ''}" data-act="ag-open" data-id="${t.id}" style="top:${s / 60 * AH}px;height:${(e - s) / 60 * AH}px;left:${c / n * 100}%;width:calc(${100 / n}% - 4px)">${t.done && e - s < 45 ? ok : ''}<b>${t.done && e - s >= 45 ? ok : ''}${agNum(t)}${esc(t.title)}</b><small>${hhmm(s)} – ${hhmm(e)}</small></div>`).join('');
 }
 setInterval(() => { const l = document.querySelector('.ag-now'); if (l) l.style.top = agNow() + 'px'; }, 60000);
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('ag-s')) V.agY = e.target.scrollTop; }, true);
-/* glisser dans l'Agenda : souris 5 px, doigt appui long 250 ms, comme les listes. mode : move, top (début), bot (fin), ou new : plage
-   tracée à la souris dans une case vide, pour ajouter une tâche (au doigt, ce geste fait défiler la grille) */
+/* glisser dans l'Agenda : souris 5 px, doigt appui long 250 ms, comme les listes. mode : move, top (début), bot (fin), new : plage
+   tracée à la souris dans une case vide, pour ajouter une tâche (au doigt, ce geste fait défiler la grille), ou in : tâche prise dans le
+   volet « À programmer » ; un double (.agf) suit le pointeur, elle prend 1 heure, ou garde la durée de son créneau passé ; lâchée hors de la
+   grille, rien ne change */
 let AG = null;
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest && e.target.closest('#td-root .agv:not(.done)'), t = el && D.tasks[el.dataset.id];
   if (AG || (e.button !== undefined && e.button !== 0)) return;
+  const pc = e.target.closest && e.target.closest('#td-root .agp .pt1'), pt = pc && D.tasks[pc.dataset.id];
+  if (pt) {
+    const sl = slot(pt), touch = e.pointerType !== 'mouse';
+    agBind({ el: pc, src: pc, id: pt.id, touch, mode: 'in', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, s0: 0, e0: sl ? sl.e - sl.s : 60, s: 0, e: 0, d0: null, d: null, grab: 12 / AH * 60, sc: main.querySelector('.ag-s'), lifted: false, timer: 0, raf: 0, v: 0 });
+    if (touch) AG.timer = setTimeout(agLift, 250);
+    return;
+  }
   if (!t) {
     const c = e.pointerType === 'mouse' && e.target.closest && !e.target.closest('.agv') && e.target.closest('#td-root .ag-c'); if (!c) return;
     const s = Math.max(0, Math.min(1425, Math.floor((e.clientY - c.getBoundingClientRect().top) / AH * 60 / STEP) * STEP));
@@ -5038,10 +5079,16 @@ function agLift() {
   g.cols = [...g.sc.querySelectorAll('.ag-c')].map(el => { const b = el.getBoundingClientRect(); return { el, l: b.left, r: b.right, t: b.top }; });
   g.top0 = g.cols[0].t + g.sc.scrollTop; g.st = sr.top; g.sb = sr.bottom;
   g.xa = g.cols[0].l - r.left; g.xb = g.cols[g.cols.length - 1].r - r.right;
+  if (g.mode === 'in') {
+    const t = D.tasks[g.id], f = document.createElement('div');
+    f.className = 'agv agf' + (g.e0 < 45 ? ' sm' : ''); f.style.width = g.cols[0].r - g.cols[0].l - 4 + 'px'; f.style.height = g.e0 / 60 * AH + 'px';
+    f.innerHTML = `<small></small><b>${agNum(t)}${esc(t.title)}</b>`;   // l'heure d'abord : un numéro long la pousserait hors de la case
+    M().appendChild(f); g.src.classList.add('src'); g.el = f;
+  }
   g.small = g.el.querySelector('small');
   g.el.classList.add('lift');
-  if (g.mode === 'move') { g.gh = document.createElement('div'); g.gh.className = 'ag-gh'; g.gh.style.height = (g.e0 - g.s0) / 60 * AH + 'px'; }
-  document.body.classList.add(g.mode === 'move' ? 'td-dragging' : 'td-resize');
+  if (g.mode === 'move' || g.mode === 'in') { g.gh = document.createElement('div'); g.gh.className = 'ag-gh'; g.gh.style.height = (g.e0 - g.s0) / 60 * AH + 'px'; }
+  document.body.classList.add(g.mode === 'move' || g.mode === 'in' ? 'td-dragging' : 'td-resize');
   if (g.touch && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
   document.addEventListener('click', g.onClick, true);
   agUpdate();
@@ -5054,8 +5101,11 @@ function agMove(e) {
     return;
   }
   g.v = g.y < g.st + 30 ? -Math.ceil((g.st + 30 - g.y) / 4) : g.y > g.sb - 30 ? Math.ceil((g.y - g.sb + 30) / 4) : 0;   // près du haut ou du bas de la grille : défilement automatique
+  if (g.mode === 'in' && !agOver(g)) g.v = 0;
   if (!g.raf) g.raf = requestAnimationFrame(agFrame);
 }
+/* pointeur au-dessus des colonnes de la grille */
+const agOver = g => g.x >= g.cols[0].l && g.x < g.cols[g.cols.length - 1].r && g.y >= g.st && g.y < g.sb;
 /* une mise à jour par image, quel que soit le nombre d'événements du pointeur ; se relance seule tant que la grille défile */
 function agFrame() {
   const g = AG; if (!g) return;
@@ -5070,6 +5120,12 @@ function agUpdate() {
   const g = AG, dur = g.e0 - g.s0, px = n => n / 60 * AH;
   const snap = n => Math.round(n / STEP) * STEP, lim = (n, a, b) => Math.max(a, Math.min(b, n));
   const at = (g.y - g.top0 + g.sc.scrollTop) / AH * 60 - g.grab;
+  if (g.mode === 'in') {
+    const c = agOver(g) && g.cols.find(b => g.x < b.r); g.d = c ? c.el.dataset.d : null;
+    if (c) { g.s = lim(snap(at), 0, 1440 - dur); g.e = g.s + dur; if (g.gh.parentNode !== c.el) c.el.appendChild(g.gh); g.gh.style.transform = `translateY(${px(g.s)}px)`; } else g.gh.remove();
+    g.el.style.transform = `translate(${g.x - 24}px,${g.y - 12}px)`; g.small.textContent = c ? hhmm(g.s) + ' – ' + hhmm(g.e) : '';
+    return;
+  }
   let p = g.s0, q = g.e0, dx = 0;
   if (g.mode === 'new') {                                          // du quart d'heure pressé au pointeur, vers le bas ou vers le haut
     p = lim(at, 0, g.s0); q = lim(at, g.e0, 1440); g.s = lim(Math.floor(at / STEP) * STEP, 0, g.s0); g.e = lim(snap(at), g.e0, 1440);
@@ -5109,7 +5165,10 @@ function agEnd(cancelled) {
   document.body.classList.remove('td-dragging', 'td-resize');
   if (g.mode === 'new') { rr(); if (!cancelled) openNew(g.d, g.s, g.e); return; }
   const old = new Map([...main.querySelectorAll('.agv')].map(el => [el.dataset.id, el.getBoundingClientRect()]));
-  if (!cancelled && (g.s !== g.s0 || g.e !== g.e0 || g.d !== g.d0)) setPlan(g.id, g.d, g.s, g.e);
+  if (g.mode === 'in') {
+    if (!cancelled && g.d) { old.set(g.id, g.el.getBoundingClientRect()); setPlan(g.id, g.d, g.s, g.e); }
+    g.el.remove(); g.gh.remove(); g.src.classList.remove('src');
+  } else if (!cancelled && (g.s !== g.s0 || g.e !== g.e0 || g.d !== g.d0)) setPlan(g.id, g.d, g.s, g.e);
   rr(); agSettle(g.id, old);
 }
 
