@@ -1003,7 +1003,9 @@ body.td-dragging,body.td-dragging *{cursor:grabbing!important}
 /* Ligne d'infos (.meta), étoile « Aujourd'hui » collée au menu ⋮ */
 .td .row .tx small.meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;margin-top:1px}
 .td .meta .due{color:var(--accent-ink);font-weight:700}
-.td .meta .due.late{color:var(--danger)}
+/* rouge : seulement une date limite dépassée ; une étoile ou un créneau d'Agenda passés restent gris (demande de Romain, 19 déc. 2026) */
+.td .meta .due.old{color:var(--muted)}
+.td .meta .dl.late{color:var(--danger)}
 .td .meta .pj{font-weight:700;color:var(--accent-ink)}
 .td .meta .dl svg{width:12px;height:12px;vertical-align:-1px;margin-right:3px}
 .td .row .ibtn.star{width:30px;margin-right:-14px;color:color-mix(in srgb,var(--faint) 70%,var(--surface))}
@@ -1187,7 +1189,6 @@ body.td-tpopen #td-fab{display:none!important}
 .td .ag-gh{position:absolute;top:0;left:0;width:calc(100% - 4px);box-sizing:border-box;border-radius:7px;border:1.5px dashed var(--accent);background:var(--accent-soft);opacity:.7;pointer-events:none;transition:transform .09s ease-out}
 body.td-resize,body.td-resize *{cursor:ns-resize!important}
 /* Panneau « Programmer » (openPlan) */
-.td .pill.has.late{color:var(--danger)}
 .td-menu.plan{width:290px;box-sizing:border-box;padding:14px 16px 8px;max-height:none}
 .td-menu.plan .ms{padding:0 0 8px}
 .td-menu.plan h3{margin:0;font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
@@ -3991,7 +3992,7 @@ function taskRow(t, depth, inDone, ctx = 'tasks') {
   const meta = [];
   if (ctx === 'today' && !depth && l && l.id !== 'inbox') { const c = D.cats[listCat(l)]; meta.push((c ? `<span class="pj">${esc(catLabel(c))}</span> · ` : '') + esc(listLabel(l))); }
   else if (ctx === 'ptoday' && !depth && l) meta.push('Liste ' + esc(listLabel(l)));   // page d'un projet, bloc Aujourd'hui (projToday)
-  if (t.due && !on) meta.push(`<span class="due ${!t.done && t.due < k ? 'late' : ''}">${dueLabel(t.due)}${slot(t) ? ' ' + slotLabel(t) : ''}</span>`);
+  if (t.due && !on) meta.push(`<span class="due ${!t.done && t.due < k ? 'old' : ''}">${dueLabel(t.due)}${slot(t) ? ' ' + slotLabel(t) : ''}</span>`);
   else if (slot(t)) meta.push(`<span class="due">${slotLabel(t)}</span>`);
   if ((ctx === 'today' || ctx === 'ptoday') && t.parentId && !depth && D.tasks[t.parentId]) meta.push(`sous « ${esc(D.tasks[t.parentId].title)} »`);
   if (t.note) meta.push(esc(t.note.split('\n')[0]));
@@ -4007,8 +4008,8 @@ const clrBtn = (t, v, lab) => `<button class="ibtn tp-x" data-act="tp-clear" dat
 /* pastille « Programmer », commune à l'édition sur place et à la page de la tâche : ouvre openPlan ; programmée, elle porte la date et
    la plage horaire, et la croix retire la tâche de l'Agenda. Une date sans heure (d'avant l'Agenda) s'y affiche aussi */
 function planPill(t) {
-  const sl = slot(t), dated = sl || (t.due && t.due !== dkey()), late = !t.done && t.due && t.due < dkey();
-  return `<button class="pill ${sl ? 'on' : dated ? 'has' : ''} ${late ? 'late' : ''}" data-act="plan-open" data-id="${t.id}" aria-haspopup="dialog">${IC.cal}${dated ? dueLabel(t.due) + (sl ? ' ' + slotLabel(t) : '') : 'Programmer'}</button>`
+  const sl = slot(t), dated = sl || (t.due && t.due !== dkey());
+  return `<button class="pill ${sl ? 'on' : dated ? 'has' : ''}" data-act="plan-open" data-id="${t.id}" aria-haspopup="dialog">${IC.cal}${dated ? dueLabel(t.due) + (sl ? ' ' + slotLabel(t) : '') : 'Programmer'}</button>`
     + (dated ? `<button class="ibtn tp-x" data-act="plan-off" data-id="${t.id}" aria-label="${sl ? 'Retirer de l’agenda' : 'Retirer la date'}">${IC.x}</button>` : '');
 }
 /* ordinateur : édition d'une tâche sur place, dans sa ligne, comme Google Tasks sur le web. Titre, détails, puis pastilles
