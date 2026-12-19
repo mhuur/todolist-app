@@ -1189,17 +1189,22 @@ body.td-tpopen #td-fab{display:none!important}
 .td .ag-gh{position:absolute;top:0;left:0;width:calc(100% - 4px);box-sizing:border-box;border-radius:7px;border:1.5px dashed var(--accent);background:var(--accent-soft);opacity:.7;pointer-events:none;transition:transform .09s ease-out}
 body.td-resize,body.td-resize *{cursor:ns-resize!important}
 /* Panneau « Programmer » (openPlan) */
-.td-menu.plan{width:290px;box-sizing:border-box;padding:14px 16px 8px;max-height:none}
+.td-menu.plan{width:300px;box-sizing:border-box;padding:14px 16px 8px;max-height:none}
 .td-menu.plan .ms{padding:0 0 8px}
-.td-menu.plan h3{margin:0;font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
-.td-menu.plan h3+small{display:block;margin:2px 0 12px;font-size:12px;color:var(--muted)}
-.td-menu.plan input,.td-menu.plan select{box-sizing:border-box;width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid var(--border-default);border-radius:10px;background:var(--surface);font:inherit;font-weight:600;color:var(--text);outline:none}
-.td-menu.plan input:focus,.td-menu.plan select:focus{border-color:var(--ekopak-light-blue);box-shadow:var(--pl-ring)}
+.td-menu.plan textarea{display:block;min-height:40px;max-height:118px;resize:none;line-height:19px}
+.td-menu.plan input,.td-menu.plan select,.td-menu.plan textarea{box-sizing:border-box;width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid var(--border-default);border-radius:10px;background:var(--surface);font:inherit;font-weight:600;color:var(--text);outline:none}
+.td-menu.plan textarea.nf{height:40px;padding:10.5px 10px;border:0;box-shadow:inset 0 0 0 1px var(--border-default);font-size:15px;font-weight:700}   /* sans bordure : autoGrow donne la hauteur du texte seul */
+.td-menu.plan input:focus,.td-menu.plan select:focus,.td-menu.plan textarea:focus{border-color:var(--ekopak-light-blue);box-shadow:var(--pl-ring)}
+.td-menu.plan textarea.nf:focus{box-shadow:inset 0 0 0 1px var(--ekopak-light-blue),var(--pl-ring)}
 .td-menu.plan .nf{margin-bottom:8px}
 .td-menu.plan .pt{display:grid;grid-template-columns:2fr auto 3fr;align-items:center;gap:8px;margin:8px 0 12px;color:var(--muted)}
 .td-menu.plan button{margin:0 -16px;width:calc(100% + 32px)}
 .td-menu.plan button.go{justify-content:center;width:100%;margin:0 0 8px;height:40px;padding:0;border-radius:99px;background:var(--accent);color:#fff;font-weight:700}
 .td-menu.plan button.go:hover{background:var(--ekopak-dark-blue)}
+/* actions d'une tâche de l'Agenda : une ligne, icône et nom (variante C choisie par Romain, 19 déc. 2026) */
+.td-menu.plan .pa{display:flex;margin:0 -8px;padding-top:6px;border-top:1px solid var(--line)}
+.td-menu.plan .pa button{flex:1;min-width:0;width:auto;height:48px;margin:0;padding:0;flex-direction:column;justify-content:center;gap:4px;border-radius:10px;font-size:11px;font-weight:600}
+.td-menu.plan .pa button.del,.td-menu.plan .pa button.del svg{color:#b93620}
 @media(hover:hover){.td .row:not(.tedit):hover{background:color-mix(in srgb,var(--surface2) 45%,var(--surface))}}
 /* Barre latérale : marque et date, catégories (visibles seulement en barre large, 1024 px et plus ; elles y remplacent le bouton Projet) */
 .sb-head{display:contents}
@@ -1330,7 +1335,7 @@ body.td-resize,body.td-resize *{cursor:ns-resize!important}
   .td .ag-d b{width:30px;height:30px;font-size:15px}
   .td .ag-d.now:not(.sel) b{background:none;color:var(--accent-ink)}
   .td .ag-d.sel:not(.now) b{background:var(--accent-soft);color:var(--accent-ink)}
-  .td-menu.plan select{font-size:16px}
+  .td-menu.plan select,.td-menu.plan textarea.nf{font-size:16px}
   .td input,.td textarea,.td select,.td-menu input{font-size:16px!important}
   .td .byfab:not(.open){display:none!important}
   #td-fab{display:flex;position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;width:52px;height:52px;border-radius:16px;background:var(--ekopak-deep-blue);color:#fff;box-shadow:var(--shadow-brand);align-items:center;justify-content:center;border:0;cursor:pointer}
@@ -3649,6 +3654,8 @@ function dueLabel(k) {
 }
 
 const IC = {
+  open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg>',
+  caloff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8V6M16 2.8V6M9.8 13l4.4 4.4M14.2 13l-4.4 4.4"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   more: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="18.5" r="1.8"/></svg>',
@@ -4305,9 +4312,9 @@ document.addEventListener('click', async e => {
     case 'tp-done': { endEdit(); toggleTask(id); break; }   // la page se ferme, comme Google Tasks
     case 'plan-open': openPlan(a, id); break;
     case 'plan-ok': planOk(); break;
-    case 'plan-off': closeMenu(); flushEdit(); unplan(id); render(false); break;
-    case 'plan-done': closeMenu(); toggleTask(id); break;
-    case 'plan-edit': closeMenu(); openTask(id); break;
+    case 'plan-off': flushEdit(); planSave(false); closeMenu(); unplan(id); render(false); break;
+    case 'plan-done': planSave(true); closeMenu(); toggleTask(id); break;   // ce qui a été changé dans le panneau est gardé
+    case 'plan-edit': planSave(true); closeMenu(); openTask(id); break;
     case 'ag-open': openPlan(a, id, true); break;
     case 'ag-add': {                                           // case vide : 1 heure, à la demi-heure touchée ; un menu ouvert est seulement refermé
       if (had) break;
@@ -4855,20 +4862,33 @@ function beside(m, r) {
   m.style.left = (r.right + w + 20 < innerWidth ? r.right + 8 : Math.max(12, r.left - w - 8)) + 'px';
   m.style.top = Math.max(12, Math.min(r.top, innerHeight - h - 12)) + 'px';
 }
-/* panneau « Programmer » : jour (aujourd'hui par défaut), début et fin. ag : ouvert depuis l'Agenda, avec le titre et les actions de la tâche */
+/* projets où ranger une tâche, pour les panneaux de l'Agenda : « Sans projet », puis comme « Déplacer vers », par statut et par ordre
+   alphabétique ; pas les projets clos, sauf celui de la tâche (cur = sa liste) */
+function listOpts(cur) {
+  const name = l => { const c = D.cats[listCat(l)]; return (c ? catLabel(c) : listLabel(l)) + (c && listsSorted().filter(x => listCat(x) === c.id).length > 1 ? ' · ' + listLabel(l) : ''); };
+  const opt = l => `<option value="${l.id}" ${l.id === cur ? 'selected' : ''}>${esc(name(l))}</option>`, ls = listsSorted().filter(l => l.id !== 'inbox');
+  return (D.lists.inbox ? opt(D.lists.inbox) : '<option value="inbox">Sans projet</option>') + ['encours', 'afaire', 'standby', 'clos'].map(g => {
+    const gs = ls.filter(l => D.cats[listCat(l)] && catGrp(D.cats[listCat(l)]) === g && (g !== 'clos' || l.id === cur)).sort((a, b) => name(a).localeCompare(name(b), 'fr', { sensitivity: 'base', numeric: true }));
+    return gs.length ? `<optgroup label="${CAT_GRP.find(x => x[0] === g)[1]}">${gs.map(opt).join('')}</optgroup>` : '';
+  }).join('');
+}
+/* panneau « Programmer » : jour (aujourd'hui par défaut), début et fin. ag : ouvert depuis l'Agenda, avec le nom et le projet modifiables
+   et les actions de la tâche sur une ligne (variante C du canevas Claude Design, choisie par Romain le 19 déc. 2026) */
 function openPlan(btn, id, ag) {
   const t = D.tasks[id]; if (!t) return;
   const sl = slot(t), k = dkey(), r = btn.getBoundingClientRect();
   const s = sl ? sl.s : nextHalf(), e = sl ? sl.e : s + 60;   // sinon la demi-heure qui vient, pour 1 heure
-  const l = D.lists[t.listId], c = l && D.cats[listCat(l)];
-  const m = openMenu(btn, `${ag ? `<h3>${esc(t.title)}</h3><small>${esc(l && l.id !== 'inbox' ? (c ? catLabel(c) + ' · ' : '') + listLabel(l) : 'Sans projet')}</small>` : '<div class="ms">Programmer</div>'}
+  const pa = (act, ic, lab, full, cls = '') => `<button class="${cls}" data-act="${act}" data-id="${id}" title="${full}" aria-label="${full}">${ic}<span>${lab}</span></button>`;
+  const m = openMenu(btn, `${ag ? `<textarea class="nf" rows="1" data-pf="t" aria-label="Nom de la tâche" autocomplete="off">${esc(t.title)}</textarea><select class="nf" data-pf="l" aria-label="Projet">${listOpts(t.listId)}</select>` : '<div class="ms">Programmer</div>'}
     <input type="date" data-pf="d" value="${sl || (t.due && t.due > k) ? t.due : k}" aria-label="Jour">
     <div class="pt"><select data-pf="s" data-v="${s}" aria-label="Début">${timeOpts(0, 1425, s)}</select><span>à</span><select data-pf="e" aria-label="Fin">${endOpts(s, e)}</select></div>
     <button class="go" data-act="plan-ok">${sl ? 'Enregistrer' : 'Programmer'}</button>
-    ${ag ? `<button data-act="plan-done" data-id="${id}">${IC.check}${t.done ? 'Marquer comme non terminée' : 'Marquer comme terminée'}</button>${t.done ? '' : `<button data-act="plan-edit" data-id="${id}">${IC.lines}Ouvrir la tâche</button>`}` : ''}
-    ${sl ? `<button data-act="plan-off" data-id="${id}">${IC.x}Retirer de l’agenda</button>` : ''}${ag ? `<hr><button data-act="task-del" data-id="${id}">${IC.bin}Supprimer la tâche</button>` : ''}`, true, 'plan');
+    ${ag ? `<div class="pa">${t.done ? pa('plan-done', IC.check, 'Rouvrir', 'Marquer comme non terminée') : pa('plan-done', IC.check, 'Terminer', 'Marquer comme terminée') + pa('plan-edit', IC.open, 'Ouvrir', 'Ouvrir la tâche')}${pa('plan-off', IC.caloff, 'Retirer', 'Retirer de l’agenda')}${pa('task-del', IC.bin, 'Supprimer', 'Supprimer la tâche', 'del')}</div>`
+      : sl ? `<button data-act="plan-off" data-id="${id}">${IC.x}Retirer de l’agenda</button>` : ''}`, true, 'plan');
   m.dataset.plan = id; m.setAttribute('role', 'dialog');
-  if (ag && wide()) beside(m, r);                                  // depuis l'Agenda, sur ordinateur : à côté de la tâche
+  if (!ag) return;
+  autoGrow(m.querySelector('textarea'));                           // nom long : sur plusieurs lignes
+  if (wide()) beside(m, r); else m.style.top = '12px';             // à côté de la tâche ; téléphone : en haut, le clavier couvre le bas de l'écran
 }
 /* début changé : la durée est gardée */
 function planEnds(sel) {
@@ -4878,9 +4898,20 @@ function planEnds(sel) {
 function planOk() {
   if (V.nw) { if (addNew()) { closeMenu(); render(false); } else if (!isISO(V.nw.d)) window.toast('Choisissez un jour'); else document.querySelector('.td-menu [data-pf="t"]')?.focus(); return; }
   const m = document.querySelector('.td-menu.plan'); if (!m) return;
-  const f = n => m.querySelector(`[data-pf="${n}"]`).value;
-  if (!isISO(f('d'))) { window.toast('Choisissez un jour'); return; }
-  flushEdit(); setPlan(m.dataset.plan, f('d'), +f('s'), +f('e')); closeMenu(); render(false);
+  const ti = m.querySelector('[data-pf="t"]');
+  if (ti && !ti.value.trim()) { ti.focus(); return; }
+  if (!isISO(m.querySelector('[data-pf="d"]').value)) { window.toast('Choisissez un jour'); return; }
+  flushEdit(); planSave(true); closeMenu(); render(false);
+}
+/* enregistre le panneau d'une tâche, sans rendu : nom (vide : l'ancien reste), projet, et le créneau si when. Seulement ce qui a changé :
+   setPlan remet la tâche à sa place horaire dans Aujourd'hui, un simple changement de nom ne doit pas défaire l'ordre choisi à la main */
+function planSave(when) {
+  const m = document.querySelector('.td-menu.plan'), id = m && m.dataset.plan; if (!id || !D.tasks[id]) return;
+  const f = n => m.querySelector(`[data-pf="${n}"]`)?.value, title = (f('t') || '').replace(/\s+/g, ' ').trim();
+  if (title && title !== D.tasks[id].title) put('tasks', { ...D.tasks[id], title });
+  if (f('l') && D.lists[f('l')]) moveTask(id, f('l'));
+  const t = D.tasks[id], sl = slot(t), d = f('d'), s = +f('s'), e = +f('e');
+  if (when && isISO(d) && !(sl && t.due === d && sl.s === s && sl.e === e)) setPlan(id, d, s, e);
 }
 /* ajouter une tâche depuis l'Agenda (15 déc. 2026, demande de Romain) : toucher une case vide, y tracer une plage à la souris, ou bouton +
    du téléphone → panneau titre, projet, jour, début, fin. Entrée ou « Ajouter » crée la tâche ; un toucher dehors aussi si un titre est
@@ -4889,14 +4920,8 @@ function openNew(d, s, e) {
   V.nw = { d, s, e }; drawNew();
   const box = main.querySelector('.ag-nw'); if (!box) { V.nw = null; return; }
   const r = box.getBoundingClientRect();
-  const name = l => { const c = D.cats[listCat(l)]; return (c ? catLabel(c) : listLabel(l)) + (c && listsSorted().filter(x => listCat(x) === c.id).length > 1 ? ' · ' + listLabel(l) : ''); };
-  const opt = l => `<option value="${l.id}">${esc(name(l))}</option>`, ls = listsSorted().filter(l => l.id !== 'inbox');
-  const grp = ['encours', 'afaire', 'standby'].map(g => {           // comme « Déplacer vers » : par statut, puis par ordre alphabétique ; pas les projets clos
-    const gs = ls.filter(l => D.cats[listCat(l)] && catGrp(D.cats[listCat(l)]) === g).sort((a, b) => name(a).localeCompare(name(b), 'fr', { sensitivity: 'base', numeric: true }));
-    return gs.length ? `<optgroup label="${CAT_GRP.find(x => x[0] === g)[1]}">${gs.map(opt).join('')}</optgroup>` : '';
-  }).join('');
   const m = openMenu(box, `<input class="nf" data-pf="t" placeholder="Nouvelle tâche" aria-label="Titre" autocomplete="off">
-    <select class="nf" data-pf="l" aria-label="Projet">${D.lists.inbox ? opt(D.lists.inbox) : '<option value="inbox">Sans projet</option>'}${grp}</select>
+    <select class="nf" data-pf="l" aria-label="Projet">${listOpts('inbox')}</select>
     <input type="date" data-pf="d" value="${d}" aria-label="Jour">
     <div class="pt"><select data-pf="s" data-v="${s}" aria-label="Début">${timeOpts(0, 1425, s)}</select><span>à</span><select data-pf="e" aria-label="Fin">${endOpts(s, e)}</select></div>
     <button class="go" data-act="plan-ok">Ajouter</button>`, true, 'plan');
