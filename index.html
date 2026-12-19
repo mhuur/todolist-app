@@ -1200,7 +1200,7 @@ body.td-resize,body.td-resize *{cursor:ns-resize!important}
 .td-menu.plan button.go{justify-content:center;width:100%;margin:0 0 8px;height:40px;padding:0;border-radius:99px;background:var(--accent);color:#fff;font-weight:700}
 .td-menu.plan button.go:hover{background:var(--ekopak-dark-blue)}
 @media(hover:hover){.td .row:not(.tedit):hover{background:color-mix(in srgb,var(--surface2) 45%,var(--surface))}}
-/* Barre latérale : marque et date, catégories sous l'onglet Projet (visibles seulement en barre large, 1024 px et plus) */
+/* Barre latérale : marque et date, catégories (visibles seulement en barre large, 1024 px et plus ; elles y remplacent le bouton Projet) */
 .sb-head{display:contents}
 .sb-brand,.ncats{display:none}
 @media(min-width:1024px){
@@ -1211,6 +1211,7 @@ body.td-resize,body.td-resize *{cursor:ns-resize!important}
   .sb-brand small{display:block;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.6)}
   .sb-brand small::first-letter{text-transform:uppercase}
   .sb-btn{width:100%;height:44px;flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 12px;font:700 14px 'Montserrat','Nunito',sans-serif;letter-spacing:0}
+  .sb-btn.sb-tasks{display:none}
   .ncats{display:flex;flex-direction:column;gap:1px;padding:2px 0 8px 34px}
   .ncat{display:block;width:100%;border:0;background:none;text-align:left;padding:7px 12px;border-radius:10px;font:600 13px 'Montserrat','Nunito',sans-serif;color:rgba(255,255,255,.62);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
   .ncat:hover{background:rgba(255,255,255,.06);color:#dbe4f4}
@@ -1705,7 +1706,7 @@ function render(){
   const tabs=[{k:"today",l:"Aujourd'hui",i:SB_ICONS.tdToday},{k:"agenda",l:"Agenda",i:SB_ICONS.tdAgenda},{k:"tasks",l:"Projet",i:SB_ICONS.tdTasks},{k:"crm",l:"Fournisseurs",i:SB_ICONS.crm}];
   const _td=typeof TD!=='undefined';
   let sb=`<div class="sidebar"><div class="sb-head"><div class="sb-logo" title="MyTodo">${SB_LOGO}</div><div class="sb-brand">MyTodo<small>${_td?esc(TD.dateLabel()):""}</small></div></div>`;
-  tabs.forEach(t=>{sb+=`<button class="sb-btn ${S.tab===t.k?"on":""}" onclick="sT('${t.k}')">${t.i}<span>${t.l}</span></button>`;if(t.k==="tasks"&&_td)sb+=TD.navCats()});
+  tabs.forEach(t=>{sb+=`<button class="sb-btn sb-${t.k} ${S.tab===t.k?"on":""}" onclick="sT('${t.k}')">${t.i}<span>${t.l}</span></button>`;if(t.k==="tasks"&&_td)sb+=TD.navCats()});
   sb+=`<div class="sb-spacer"></div>`;
   if(currentUser){const _un=(currentUser.displayName||currentUser.email||"").trim();const _ini=((_un.split(/[\s@._-]+/).filter(Boolean).slice(0,2).map(s=>s[0]).join(""))||_un.slice(0,2)||"?").toUpperCase();
     sb+=`<div class="avatar-wrap"><div class="sb-avatar ${avMenu?"on":""}" onclick="avToggle(event)" title="${esc(_un)}">${esc(_ini)}</div>`;
@@ -3854,7 +3855,7 @@ function viewToday() {
   let html = `<div class="card c sbox" data-kind="today">`;
   html += `<label class="add byfab"><span class="plus">${IC.plus}</span><input data-add="task-today" placeholder="Ajouter une tâche" enterkeyhint="done" autocomplete="off"></label>`;
   html += its.length ? `<div class="rows" data-today="1">${its.map(todayBlock).join('')}</div>`
-    : `<div class="empty">Rien de prévu aujourd’hui. Ajoutez une tâche, ou touchez l’étoile d’une tâche dans l’onglet <button class="link" data-act="tab" data-v="tasks">Projet</button>.</div>`;
+    : `<div class="empty">Rien de prévu aujourd’hui. Ajoutez une tâche, ou touchez l’étoile d’une tâche dans <button class="link" data-act="tab" data-v="tasks">un projet</button>.</div>`;
   html += '</div>';
   const sum = tot ? `<div class="sum c"><span>${td} sur ${tot}</span><div class="pbar"><b style="width:${Math.round(td / tot * 100)}%"></b></div></div>` : '';
   return `<div class="today"><div class="tmain">${sum}${html}${its.length > 1 ? '<p class="hint c">Glissez une tâche (appui long au doigt) pour changer son rang dans la journée, vers la droite pour en faire une sous-tâche, vers la gauche pour l’en sortir.</p>' : ''}</div></div>`;
