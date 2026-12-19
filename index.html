@@ -1170,10 +1170,13 @@ body.td-tpopen #td-fab{display:none!important}
 .td .ag-now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--danger)}
 .td .agv{position:absolute;box-sizing:border-box;overflow:hidden;padding:4px 7px;border-radius:7px;border:1px solid var(--surface);background:var(--accent);color:#fff;font-size:12px;line-height:1.25;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;z-index:1}
 .td .agv b{display:block;font-weight:700;overflow-wrap:break-word;hyphens:auto}
+.td .agv .pn{display:inline-block;margin-right:5px;color:var(--ekopak-light-blue);font-weight:800}   /* numéro du projet (demande de Romain, 19 déc. 2026) */
+.td .agv.done .pn{color:inherit}
 .td .agv small{display:block;font-size:11px;font-weight:600;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .td .agv.sm{display:flex;gap:6px;align-items:center;padding:0 7px;white-space:nowrap}
 .td .agv.sm b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:1}
 .td .agv.sm small{flex:none;font-size:10px;line-height:1}
+@media(min-width:601px){.td .agv.sm:has(.pn):not(.lift) small{display:none}}   /* tâche courte : le numéro et le nom d'abord, l'heure revient pendant le glisser (colonne étroite de la semaine) */
 .td .agv.done{background:color-mix(in srgb,var(--sage) 14%,var(--surface));border-color:color-mix(in srgb,var(--sage) 45%,var(--surface));color:var(--muted);cursor:pointer}
 .td .agv .ok{display:inline-flex;flex:none;align-items:center;justify-content:center;width:14px;height:14px;margin-right:5px;border-radius:50%;background:var(--sage);color:#fff;vertical-align:-2px}
 .td .agv .ok svg{width:9px;height:9px}
@@ -4996,7 +4999,8 @@ function agDay(d) {
   });
   close();
   const ok = `<span class="ok" role="img" aria-label="Terminée">${IC.check}</span>`;
-  return evs.map(({ t, s, e, c, n }) => `<div class="agv ${e - s < 45 ? 'sm' : ''} ${t.done ? 'done' : ''}" data-act="ag-open" data-id="${t.id}" style="top:${s / 60 * AH}px;height:${(e - s) / 60 * AH}px;left:${c / n * 100}%;width:calc(${100 / n}% - 4px)">${t.done && e - s < 45 ? ok : ''}<b>${t.done && e - s >= 45 ? ok : ''}${esc(t.title)}</b><small>${hhmm(s)} – ${hhmm(e)}</small></div>`).join('');
+  const pn = t => { const l = D.lists[t.listId], p = l && D.cats[listCat(l)]; return p && p.num ? `<span class="pn">${esc(p.num)}</span>` : ''; };   // projet sans numéro (Général) : rien
+  return evs.map(({ t, s, e, c, n }) => `<div class="agv ${e - s < 45 ? 'sm' : ''} ${t.done ? 'done' : ''}" data-act="ag-open" data-id="${t.id}" style="top:${s / 60 * AH}px;height:${(e - s) / 60 * AH}px;left:${c / n * 100}%;width:calc(${100 / n}% - 4px)">${t.done && e - s < 45 ? ok : ''}<b>${t.done && e - s >= 45 ? ok : ''}${pn(t)}${esc(t.title)}</b><small>${hhmm(s)} – ${hhmm(e)}</small></div>`).join('');
 }
 setInterval(() => { const l = document.querySelector('.ag-now'); if (l) l.style.top = agNow() + 'px'; }, 60000);
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('ag-s')) V.agY = e.target.scrollTop; }, true);
